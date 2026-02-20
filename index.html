@@ -8,7 +8,6 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     
-    <!-- THEME COPIED FROM whatsapp2.html -->
     <style>
         :root {
             --primary: #00A8E8; /* Sky Blue */
@@ -71,8 +70,10 @@
         select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; background: white;}
 
         /* Header & 3-Dot Menu */
-        .header { padding: 15px; display: flex; justify-content: space-between; align-items: center; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); z-index: 10; position: relative; }
-        .menu-dropdown { position: absolute; top: 50px; right: 15px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 180px; display: none; z-index: 100; flex-direction: column; overflow: hidden; }
+        /* CHANGE 1: z-index increased to 2002 to be above the overlay (1999) */
+        .header { padding: 15px; display: flex; justify-content: space-between; align-items: center; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); z-index: 2002; position: relative; }
+        
+        .menu-dropdown { position: absolute; top: 50px; right: 15px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 180px; display: none; z-index: 2003; flex-direction: column; overflow: hidden; }
         .menu-dropdown div { padding: 12px 15px; font-size: 14px; cursor: pointer; border-bottom: 1px solid #f5f5f5; }
         .menu-dropdown div:active { background: #f0f0f0; }
         .menu-dropdown div i { margin-right: 10px; color: var(--primary); }
@@ -80,9 +81,13 @@
         .search-bar { width: 92%; padding: 10px 15px; background: var(--grey-light); border-radius: 20px; border: none; margin: 10px auto; display: block; }
         .chat-list { flex: 1; overflow-y: auto; padding-bottom: 80px; display: flex; flex-direction: column;}
         .chat-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; background: white; position: relative; }
-        /* Chat item order handled via JS */
         .chat-item:active { background: #f9f9f9; }
-        .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-right: 15px; }
+        
+        .avatar-wrapper { position: relative; width: 50px; height: 50px; margin-right: 15px; }
+        .avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .online-dot { width: 12px; height: 12px; background: #25D366; border: 2px solid white; border-radius: 50%; position: absolute; bottom: 0; right: 0; display: none; }
+        .online-dot.active { display: block; }
+
         .chat-info { flex: 1; overflow: hidden; }
         .chat-name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
         .last-msg { color: #888; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; display: flex; align-items: center; gap: 5px;}
@@ -95,8 +100,13 @@
         #dev-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 85%; max-width: 350px; background: white; border-radius: 15px; padding: 20px; z-index: 3000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: none; }
 
         /* Chat Room */
-        .chat-header { display: flex; align-items: center; padding: 10px 15px; background: var(--primary); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .chat-header { display: flex; align-items: center; padding: 10px 15px; background: var(--primary); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 100; }
         .back-btn { margin-right: 15px; font-size: 20px; cursor: pointer; }
+        
+        .header-avatar-wrapper { position: relative; width: 35px; height: 35px; margin-right: 10px; }
+        .header-online-dot { width: 10px; height: 10px; background: #25D366; border: 1.5px solid var(--primary); border-radius: 50%; position: absolute; bottom: 0; right: 0; display: none; }
+        .header-online-dot.active { display: block; }
+
         .header-info { display: flex; flex-direction: column; }
         .header-status { font-size: 11px; opacity: 0.9; }
         
@@ -106,6 +116,10 @@
         .msg-bubble { max-width: 75%; padding: 8px 12px; border-radius: 15px; font-size: 15px; line-height: 1.4; position: relative; word-wrap: break-word; display: flex; flex-direction: column; transition: transform 0.2s; }
         .msg-self { align-self: flex-end; background: var(--bubble-self); color: black; border-bottom-right-radius: 2px; }
         .msg-other { align-self: flex-start; background: var(--bubble-other); color: white; border-bottom-left-radius: 2px; }
+        
+        .msg-deleted { background: transparent !important; border: 1px solid #bbb; color: #888 !important; font-style: italic; }
+        .msg-deleted .msg-meta { display: none; }
+
         .reply-in-msg { background: rgba(0,0,0,0.05); border-left: 3px solid var(--primary); padding: 5px; margin-bottom: 5px; font-size: 12px; border-radius: 4px; }
 
         .msg-meta { font-size: 10px; display: flex; justify-content: flex-end; align-items: center; gap: 3px; margin-top: 2px; opacity: 0.7; }
@@ -113,16 +127,68 @@
         .tick-seen { color: var(--tick-seen); }
         .edited-label { font-size: 9px; opacity: 0.8; margin-bottom: 2px; font-style: italic; display: block;}
 
-        .input-area { padding: 10px; background: white; display: flex; align-items: center; gap: 10px; border-top: 1px solid #ddd; }
+        /* CHANGE 2: Floating Input Area Style */
+        .input-area { 
+            padding: 10px; 
+            background: white; 
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            /* Floating Style */
+            margin: 0 10px 10px 10px;
+            border-radius: 30px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            z-index: 100;
+        }
         .input-field { flex: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid #ddd; outline: none; }
         .icon-btn { font-size: 20px; color: #777; padding: 5px; cursor: pointer; }
-        .send-btn { background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; }
+        .send-btn { background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0;}
+
+        /* CHANGE 3: Emoji Picker CSS */
+        #emoji-picker {
+            display: none;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+            padding: 15px;
+            background: #f0f2f5;
+            height: 250px;
+            overflow-y: auto;
+            border-top: 1px solid #ddd;
+        }
+        #emoji-picker.active { display: grid; }
+        .emoji-item { font-size: 24px; text-align: center; cursor: pointer; user-select: none; }
+        .emoji-item:active { transform: scale(1.2); }
+
 
         /* Context Menu */
         .overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.3); z-index: 1999; display: none; }
         #context-menu { position: fixed; bottom: 0; left: 0; width: 100%; background: white; border-radius: 20px 20px 0 0; z-index: 2000; transform: translateY(100%); transition: transform 0.3s; padding: 20px; display: flex; justify-content: space-around; }
         .menu-opt { text-align: center; color: #555; font-size: 14px; }
         .menu-opt i { font-size: 22px; margin-bottom: 8px; display: block; color: var(--primary); }
+
+        .typing-bubble {
+            align-self: flex-start;
+            background: var(--bubble-other);
+            padding: 10px 15px;
+            border-radius: 15px;
+            border-bottom-left-radius: 2px;
+            width: fit-content;
+            margin-bottom: 5px;
+            display: none; 
+            align-items: center;
+            gap: 4px;
+        }
+        .typing-bubble.active { display: flex; }
+        .typing-dot {
+            width: 6px; height: 6px;
+            background: white;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes bounce { 0%, 80%, 100% { transform: scale(0); } 40% { transform: scale(1); } }
     </style>
 </head>
 <body>
@@ -136,7 +202,7 @@
     <!-- Overlays -->
     <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
 
-    <!-- Dev Modal (Copied Structure, New Save Logic) -->
+    <!-- Dev Modal -->
     <div id="dev-modal">
         <h4 style="margin:0 0 15px 0">Developer API Setup</h4>
         <input type="text" id="dev-owner" placeholder="GitHub Owner">
@@ -153,7 +219,7 @@
         <div class="menu-opt" id="ctx-del" onclick="menuAction('delete')"><i class="fas fa-trash"></i>Delete</div>
     </div>
 
-    <!-- 1. LOGIN (Modified for Email) -->
+    <!-- 1. LOGIN -->
     <div id="view-login" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
         <p>লগ ইন করুন</p>
@@ -166,7 +232,7 @@
         <div class="link" onclick="navigateTo('view-signup')">Create new account</div>
     </div>
 
-    <!-- 1.5 SIGNUP (Modified for Email) -->
+    <!-- 1.5 SIGNUP -->
     <div id="view-signup" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
         <p>নতুন একাউন্ট তৈরি করুন</p>
@@ -197,7 +263,7 @@
         <button class="btn" onclick="saveProfile()">Save Profile</button>
     </div>
 
-    <!-- 3. CHAT LIST (Modified Header for 3-Dot Menu) -->
+    <!-- 3. CHAT LIST -->
     <div id="view-chat-list" class="view">
         <div class="header">
             <span style="font-weight: bold; font-size: 20px; color: var(--primary);">Friend Circle</span>
@@ -226,7 +292,10 @@
     <div id="view-chat-room" class="view">
         <div class="chat-header">
             <i class="fas fa-arrow-left back-btn" onclick="goBack()"></i>
-            <img id="chat-header-img" src="" class="avatar" style="width: 35px; height: 35px; margin-right: 10px;">
+            <div class="header-avatar-wrapper">
+                <img id="chat-header-img" src="" class="avatar" style="width: 100%; height: 100%; margin:0;">
+                <div class="header-online-dot" id="header-online-dot"></div>
+            </div>
             <div class="header-info">
                 <span id="chat-header-name" style="font-weight: 600;">User Name</span>
                 <span id="chat-header-status" class="header-status">Online</span>
@@ -237,8 +306,20 @@
             <!-- Messages Here -->
         </div>
 
+        <div class="typing-bubble" id="typing-bubble-indicator" style="margin-left: 15px;">
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+            <div class="typing-dot"></div>
+        </div>
+
+        <!-- CHANGE 3: Emoji Picker Container -->
+        <div id="emoji-picker">
+            <!-- Emojis populated by JS -->
+        </div>
+
         <div class="input-area">
-            <i class="far fa-smile icon-btn"></i>
+            <!-- CHANGE 3: Emoji Trigger -->
+            <i class="far fa-smile icon-btn" onclick="toggleEmoji()"></i>
             <input type="text" class="input-field" id="msg-input" placeholder="Message">
             <i class="fas fa-paperclip icon-btn"></i>
             <div class="send-btn" onclick="sendMessage()">
@@ -278,6 +359,49 @@
         let selectedMsgIsSelf = false;
         let isEditingMode = false;
 
+        // --- CHANGE 3: EMOJI LOGIC ---
+        const emojiList = [
+            "😀","😃","😄","😁","😆","😅","😂","🤣","🥲","🥹","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗",
+            "😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😞","😔","😟","😕",
+            "😫","🥺","😢","😭","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫",
+            "🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","😵‍💫","🤐","🥴","🤢",
+            "🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👹","👺","🤡","💩","👻","💀","👽","👾","🤖","🎃","😺",
+            "👍","👎","👏","🤝","🫶","🤛","🤜","🤞","✌️","🤟","🤘","👌","🤌","🤏","👈","👉","👆","👇","☝️","✋",
+            "🖐","🖖","👋","🤙","💪","🦵","🦶","👄","🫦","🦷","👅","👂","👃","👣","👁","👀","🧠","🫀","🫁","🦴",
+            "❤️","🧡","💛","💚","💙","💜","🖤","🤍","🤎","💔","❤️‍🔥","❤️‍🩹","💘","💝","💖","💗","💓","💞","💕","💟",
+            "🔥","✨","🌟","💫","💥","💢","💦","💧","💤","💨","👂","👀","👃","👅","👄","👍","👎","👌","👊","✊",
+            "✌️","👋","✋","👐","👆","👇","👉","👈","🙌","🙏","☝️","👏","💪","🚶","🏃","💃","👫","👪","👬","👭"
+        ];
+
+        function initEmojiPicker() {
+            const picker = document.getElementById('emoji-picker');
+            picker.innerHTML = '';
+            emojiList.forEach(emoji => {
+                const span = document.createElement('span');
+                span.className = 'emoji-item';
+                span.innerText = emoji;
+                span.onclick = () => {
+                    const input = document.getElementById('msg-input');
+                    input.value += emoji;
+                    input.focus();
+                };
+                picker.appendChild(span);
+            });
+        }
+        
+        function toggleEmoji() {
+            const picker = document.getElementById('emoji-picker');
+            if(picker.classList.contains('active')) {
+                picker.classList.remove('active');
+            } else {
+                if(picker.innerHTML === '') initEmojiPicker();
+                picker.classList.add('active');
+                // Scroll to bottom of messages when emoji picker opens
+                const container = document.getElementById('messages-container');
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
         // --- MENU & DEVELOPER FUNCTIONS ---
 
         function toggleMenu() { 
@@ -296,7 +420,6 @@
             document.getElementById('main-menu').style.display = 'none'; 
         }
 
-        // 3. Developer Option with Passkey
         function openDevModal() { 
             hideMenu(); 
             const passKey = "[X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5[hO4]iN2?kL]";
@@ -305,7 +428,6 @@
             if (inputPass === passKey) {
                 document.getElementById('dev-modal').style.display = 'block'; 
                 document.getElementById('overlay').style.display = 'block';
-                // Load existing settings if any
                 db.collection('api').doc('config').get().then(doc => {
                     if(doc.exists) {
                         const d = doc.data();
@@ -325,7 +447,6 @@
             document.getElementById('overlay').style.display = 'none'; 
         }
         
-        // 4. Save API Data to Firestore 'api' collection
         function saveDevSettings() {
             const owner = document.getElementById('dev-owner').value;
             const repo = document.getElementById('dev-repo').value;
@@ -370,13 +491,15 @@
         }
 
         function goBack() {
+            // Close emoji picker if open
+            document.getElementById('emoji-picker').classList.remove('active');
+            
             if (historyStack.length > 1) {
                 historyStack.pop();
                 const prev = historyStack[historyStack.length - 1];
                 document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
                 document.getElementById(prev).classList.add('active');
                 
-                // Clear chat context
                 if(currentChatId) {
                     currentChatId = null;
                     currentChatUser = null;
@@ -422,7 +545,6 @@
             }
         });
 
-        // 2. Updated Login/Signup to use Email
         function handleLogin() {
             const email = document.getElementById('login-email').value;
             const p = document.getElementById('login-pass').value;
@@ -467,7 +589,7 @@
             if(!name) return;
             await db.collection('users').doc(currentUser.uid).set({
                 name: name,
-                photo: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", // Dummy
+                photo: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
                 uid: currentUser.uid,
                 isOnline: true
             });
@@ -484,13 +606,12 @@
             }
         }
 
-        // --- CHAT LIST (Modified for Ordering) ---
+        // --- CHAT LIST ---
 
         function loadChatList() {
             const container = document.getElementById('chat-list-container');
             container.innerHTML = "";
 
-            // Query all users
             db.collection('users').get().then(snapshot => {
                 snapshot.forEach(doc => {
                     const user = doc.data();
@@ -500,11 +621,13 @@
                     const div = document.createElement('div');
                     div.className = 'chat-item';
                     div.id = `chat-item-${chatId}`;
-                    // Set default low order
                     div.style.order = "9999"; 
                     
                     div.innerHTML = `
-                        <img src="${user.photo}" class="avatar">
+                        <div class="avatar-wrapper">
+                            <img src="${user.photo}" class="avatar">
+                            <span class="online-dot ${user.isOnline ? 'active' : ''}" id="status-dot-${user.uid}"></span>
+                        </div>
                         <div class="chat-info">
                             <div class="chat-name">${user.name}</div>
                             <div class="last-msg" id="last-msg-${chatId}">Start chatting</div>
@@ -513,7 +636,15 @@
                     div.onclick = () => openChat(user);
                     container.appendChild(div);
 
-                    // Listen for updates on this specific chat (Metadata)
+                    db.collection('users').doc(user.uid).onSnapshot(userDoc => {
+                        const uData = userDoc.data();
+                        const dot = document.getElementById(`status-dot-${user.uid}`);
+                        if(dot) {
+                            if(uData.isOnline) dot.classList.add('active');
+                            else dot.classList.remove('active');
+                        }
+                    });
+
                     db.collection('chats').doc(chatId).onSnapshot(chatDoc => {
                         const lastMsgEl = document.getElementById(`last-msg-${chatId}`);
                         const itemEl = document.getElementById(`chat-item-${chatId}`);
@@ -521,13 +652,11 @@
                         if(chatDoc.exists) {
                             const data = chatDoc.data();
                             
-                            // 1. Chat List Ordering: Use timestamp to negate order (newer = smaller negative number)
                             if(data.lastMessageTime) {
                                 const ts = data.lastMessageTime.toMillis();
-                                itemEl.style.order = -ts; // Higher TS = Lower Order val = Top of list
+                                itemEl.style.order = -ts;
                             }
 
-                            // Typing logic
                             if(data.typing && data.typing[user.uid]) {
                                 lastMsgEl.innerText = "Typing...";
                                 lastMsgEl.classList.add('typing');
@@ -544,7 +673,7 @@
             });
         }
 
-        // --- CHAT ROOM & TICKS ---
+        // --- CHAT ROOM ---
         let chatUnsubscribe;
 
         function openChat(user) {
@@ -554,21 +683,31 @@
             document.getElementById('chat-header-name').innerText = user.name;
             document.getElementById('chat-header-img').src = user.photo;
             
-            // Online/Last Seen Logic
             db.collection('users').doc(user.uid).onSnapshot(doc => {
                 const u = doc.data();
                 const statusEl = document.getElementById('chat-header-status');
+                const headerDot = document.getElementById('header-online-dot');
+                
                 if(u.isOnline) {
                     statusEl.innerText = "Online";
+                    headerDot.classList.add('active');
                 } else {
                     statusEl.innerText = formatLastSeen(u.lastSeen);
+                    headerDot.classList.remove('active');
                 }
             });
 
-            // Typing Indicator Listener
             db.collection('chats').doc(currentChatId).onSnapshot(doc => {
+                 const bubble = document.getElementById('typing-bubble-indicator');
                  if(doc.exists && doc.data().typing && doc.data().typing[user.uid]) {
                      document.getElementById('chat-header-status').innerText = "Typing...";
+                     bubble.classList.add('active');
+                     document.getElementById('messages-container').appendChild(bubble); 
+                     document.getElementById('messages-container').scrollTop = document.getElementById('messages-container').scrollHeight;
+                 } else {
+                     if(currentChatUser) {
+                        bubble.classList.remove('active');
+                     }
                  }
             });
 
@@ -578,6 +717,10 @@
 
         function loadMessages() {
             const container = document.getElementById('messages-container');
+            const bubble = document.getElementById('typing-bubble-indicator');
+            container.innerHTML = "";
+            container.appendChild(bubble); 
+
             if(chatUnsubscribe) chatUnsubscribe();
 
             chatUnsubscribe = db.collection('chats').doc(currentChatId).collection('messages')
@@ -592,24 +735,23 @@
                         }
                     });
                     
-                    // Mark received messages as Seen
                     snapshot.docs.forEach(doc => {
                         const msg = doc.data();
                         if(msg.senderId !== currentUser.uid && msg.status !== 'seen') {
                             doc.ref.update({ status: 'seen' });
                         }
                     });
-
+                    
+                    container.appendChild(bubble);
                     container.scrollTop = container.scrollHeight;
                 });
         }
 
         function getTickHTML(status) {
-            // 3. Ticks Logic
-            if(status === 'sent') return `<i class="fas fa-check tick-icon"></i>`; // 1 tick
-            if(status === 'delivered') return `<i class="fas fa-check-double tick-icon"></i>`; // 2 grey
-            if(status === 'seen') return `<i class="fas fa-check-double tick-icon tick-seen"></i>`; // 2 green
-            return `<i class="far fa-clock tick-icon"></i>`; // Pending
+            if(status === 'sent') return `<i class="fas fa-check tick-icon"></i>`; 
+            if(status === 'delivered') return `<i class="fas fa-check-double tick-icon"></i>`; 
+            if(status === 'seen') return `<i class="fas fa-check-double tick-icon tick-seen"></i>`; 
+            return `<i class="far fa-clock tick-icon"></i>`; 
         }
 
         function renderMessage(doc, container) {
@@ -620,28 +762,33 @@
             div.className = `msg-bubble ${isSelf ? 'msg-self' : 'msg-other'}`;
             div.id = doc.id;
             
-            // Edit Label
-            const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
+            if (msg.isDeleted) {
+                div.classList.add('msg-deleted');
+                div.innerHTML = `<em><i class="fas fa-ban"></i> Message Deleted</em>`;
+            } else {
+                const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
+                
+                div.innerHTML = `
+                    ${editLabel}
+                    <span>${msg.text}</span>
+                    <div class="msg-meta">
+                         <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+                         ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status || 'sent')}</span>` : ''}
+                    </div>
+                `;
+            }
             
-            // Content
-            div.innerHTML = `
-                ${editLabel}
-                <span>${msg.text}</span>
-                <div class="msg-meta">
-                     <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
-                     ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status || 'sent')}</span>` : ''}
-                </div>
-            `;
-            
-            // Long Press
             let timer;
             div.addEventListener('touchstart', () => {
-                timer = setTimeout(() => openContextMenu(doc.id, msg.text, isSelf), 600);
+                if(!msg.isDeleted) {
+                    timer = setTimeout(() => openContextMenu(doc.id, msg.text, isSelf), 600);
+                }
             });
             div.addEventListener('touchend', () => clearTimeout(timer));
             div.addEventListener('touchmove', () => clearTimeout(timer));
 
-            container.appendChild(div);
+            const bubble = document.getElementById('typing-bubble-indicator');
+            container.insertBefore(div, bubble);
         }
 
         function updateMessage(doc) {
@@ -650,16 +797,21 @@
             
             const msg = doc.data();
             const isSelf = msg.senderId === currentUser.uid;
-            const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
             
-            div.innerHTML = `
-                ${editLabel}
-                <span>${msg.text}</span>
-                <div class="msg-meta">
-                     <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
-                     ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status)}</span>` : ''}
-                </div>
-            `;
+            if (msg.isDeleted) {
+                div.className = `msg-bubble ${isSelf ? 'msg-self' : 'msg-other'} msg-deleted`;
+                div.innerHTML = `<em><i class="fas fa-ban"></i> Message Deleted</em>`;
+            } else {
+                const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
+                div.innerHTML = `
+                    ${editLabel}
+                    <span>${msg.text}</span>
+                    <div class="msg-meta">
+                         <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+                         ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status)}</span>` : ''}
+                    </div>
+                `;
+            }
         }
 
         // --- INPUT & SEND ---
@@ -682,14 +834,15 @@
             const text = input.value.trim();
             if(!text) return;
 
+            // Close emoji picker on send
+            document.getElementById('emoji-picker').classList.remove('active');
+
             if(isEditingMode && selectedMsgId) {
-                // 4. Edit Logic: Update existing
                 db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).update({
                     text: text,
                     isEdited: true
                 });
                 
-                // Reset UI
                 input.value = "";
                 isEditingMode = false;
                 selectedMsgId = null;
@@ -697,18 +850,17 @@
                 return;
             }
 
-            // Normal Send
             const msgData = {
                 text: text,
                 senderId: currentUser.uid,
                 timestamp: firebase.firestore.FieldValue.serverTimestamp(),
-                status: 'sent', // Initial status
-                isEdited: false
+                status: 'sent', 
+                isEdited: false,
+                isDeleted: false 
             };
 
             db.collection('chats').doc(currentChatId).collection('messages').add(msgData);
             
-            // Update Chat Meta for Ordering
             db.collection('chats').doc(currentChatId).set({
                 lastMessage: text,
                 lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(),
@@ -719,7 +871,7 @@
             input.value = "";
         }
 
-        // --- CONTEXT MENU (Edit/Copy) ---
+        // --- CONTEXT MENU ---
         function openContextMenu(id, text, isSelf) {
             selectedMsgId = id;
             selectedMsgText = text;
@@ -728,7 +880,6 @@
             const menu = document.getElementById('context-menu');
             const overlay = document.getElementById('overlay');
             
-            // Hide Edit/Delete if not self
             document.getElementById('ctx-edit').style.display = isSelf ? 'block' : 'none';
             document.getElementById('ctx-del').style.display = isSelf ? 'block' : 'none';
 
@@ -745,19 +896,20 @@
             closeContextMenu();
             
             if(action === 'copy') {
-                // 4. Copy Logic
                 navigator.clipboard.writeText(selectedMsgText).then(() => showToast("Copied!"));
             }
             else if (action === 'edit') {
-                // 4. Edit Logic: Load to input, change send btn
                 isEditingMode = true;
                 const input = document.getElementById('msg-input');
                 input.value = selectedMsgText;
                 input.focus();
-                document.querySelector('.send-btn').innerHTML = `<i class="fas fa-check"></i>`; // Change icon to check
+                document.querySelector('.send-btn').innerHTML = `<i class="fas fa-check"></i>`; 
             }
             else if (action === 'delete') {
-                 db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).delete();
+                 db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).update({
+                     isDeleted: true,
+                     text: "Message Deleted" 
+                 });
             }
         }
 
