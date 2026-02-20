@@ -129,6 +129,9 @@
     <!-- Toasts -->
     <div id="toast-container"></div>
     
+    <!-- Context Menu & Modals -->
+    <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
+    
     <!-- Dev Modal -->
     <div id="dev-modal">
         <h4 style="margin:0 0 15px 0">Developer API Setup</h4>
@@ -139,8 +142,6 @@
         <button class="btn" onclick="saveDevSettings()">Save API</button>
     </div>
 
-    <!-- Context Menu -->
-    <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
     <div id="context-menu">
         <div class="menu-opt" onclick="menuAction('copy')"><i class="fas fa-copy"></i>Copy</div>
         <div class="menu-opt" id="ctx-edit" onclick="menuAction('edit')"><i class="fas fa-pen"></i>Edit</div>
@@ -195,7 +196,7 @@
     <div id="view-chat-list" class="view">
         <div class="header">
             <span style="font-weight: bold; font-size: 20px; color: var(--primary);">Friend Circle</span>
-            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px; color: #555;"></i>
+            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px;"></i>
             <div class="menu-dropdown" id="main-menu">
                 <div onclick="openDevModal()"><i class="fas fa-code"></i> Developer Option</div>
                 <div onclick="showToast('Groups coming soon')"><i class="fas fa-users"></i> Create Group</div>
@@ -272,38 +273,43 @@
         let isEditingMode = false;
 
         // --- UTILS ---
-        function showToast(msg) {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = 'toast';
-            toast.innerText = msg;
-            container.appendChild(toast);
-            setTimeout(() => toast.remove(), 3000);
+        function showToast(m) {
+            const c = document.getElementById('toast-container');
+            const t = document.createElement('div'); t.className = 'toast'; t.innerText = m;
+            c.appendChild(t); setTimeout(() => t.remove(), 3000);
         }
 
         function toggleLoading(show) {
             document.getElementById('loading-screen').style.display = show ? 'flex' : 'none';
         }
 
-        function navigateTo(viewId) {
-            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+        // Navigation with Browser Back Button Control
+        function navigateTo(viewId, pushState = true) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
             document.getElementById(viewId).classList.add('active');
-            historyStack.push(viewId);
+            if(pushState) {
+                history.pushState({view: viewId}, "", "#" + viewId);
+                historyStack.push(viewId);
+            }
         }
 
-        function goBack() {
-            if (historyStack.length > 1) {
-                historyStack.pop();
-                const prev = historyStack;
-                document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
-                document.getElementById(prev).classList.add('active');
+        window.onpopstate = function(event) {
+            if (event.state && event.state.view) {
+                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+                document.getElementById(event.state.view).classList.add('active');
                 
-                // Clear chat context
-                if(currentChatId) {
-                    currentChatId = null;
-                    currentChatUser = null;
+                // Clear chat context if leaving chat room
+                if(event.state.view !== 'view-chat-room') {
+                    if (currentChatId) {
+                        currentChatId = null;
+                        currentChatUser = null;
+                    }
                 }
             }
+        };
+
+        function goBack() { 
+            window.history.back(); 
         }
 
         function formatLastSeen(timestamp) {
@@ -320,78 +326,8 @@
             return `Last seen ${dayName} at ${timeStr}`;
         }
 
-        // --- 3-DOT MENU & DEV OPTIONS ---
-        function toggleMenu() { 
-            const m = document.getElementById('main-menu'); 
-            m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; 
-        }
-        
-        function hideMenu() { 
-            const m = document.getElementById('main-menu');
-            if(m) m.style.display = 'none'; 
-        }
-
-        function openDevModal() { 
-            hideMenu(); 
-            const pass = prompt("Enter pass-key for Developer Option:");
-            if (pass === "X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5iN2?kL") {
-                document.getElementById('dev-modal').style.display = 'block'; 
-                document.getElementById('overlay').style.display = 'block'; 
-                
-                // Load existing config from api collection
-                if(currentUser) {
-                    db.collection('api').doc(currentUser.uid).get().then(doc => {
-                        if (doc.exists) {
-                            const data = doc.data();
-                            document.getElementById('dev-owner').value = data.gh_owner || '';
-                            document.getElementById('dev-repo').value = data.gh_repo || '';
-                            document.getElementById('dev-branch').value = data.gh_branch || '';
-                            document.getElementById('dev-token').value = data.gh_token || '';
-                        }
-                    });
-                }
-            } else if (pass !== null) {
-                showToast("Incorrect pass-key");
-            }
-        }
-        
-        function closeDevModal() { 
-            document.getElementById('dev-modal').style.display = 'none'; 
-            document.getElementById('overlay').style.display = 'none'; 
-        }
-
-        function saveDevSettings() {
-            if(!currentUser) return showToast("Please login first");
-            
-            const owner = document.getElementById('dev-owner').value;
-            const repo = document.getElementById('dev-repo').value;
-            const branch = document.getElementById('dev-branch').value;
-            const token = document.getElementById('dev-token').value;
-            
-            toggleLoading(true);
-            db.collection('api').doc(currentUser.uid).set({
-                gh_owner: owner,
-                gh_repo: repo,
-                gh_branch: branch,
-                gh_token: token,
-                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-            }, { merge: true }).then(() => {
-                toggleLoading(false);
-                showToast("API Settings Saved to Database"); 
-                closeDevModal();
-            }).catch(err => {
-                toggleLoading(false);
-                showToast("Error: " + err.message);
-            });
-        }
-
         // --- AUTH & ONLINE STATUS ---
         
-        function handleLogout() {
-            auth.signOut();
-            hideMenu();
-        }
-
         function setOnlineStatus(isOnline) {
             if(!currentUser) return;
             db.collection('users').doc(currentUser.uid).update({
@@ -745,6 +681,66 @@
             else if (action === 'delete') {
                  db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).delete();
             }
+        }
+
+        // --- 3-DOT MENU & DEV OPTIONS ---
+        function toggleMenu() { 
+            const m = document.getElementById('main-menu'); 
+            m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; 
+        }
+        
+        function hideMenu() { 
+            document.getElementById('main-menu').style.display = 'none'; 
+        }
+        
+        function handleLogout() { 
+            auth.signOut(); 
+            hideMenu(); 
+        }
+
+        function openDevModal() { 
+            hideMenu(); 
+            const passkey = prompt("Enter Developer Passkey:");
+            if (passkey === "X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5iN2?kL") {
+                document.getElementById('dev-modal').style.display = 'block'; 
+                document.getElementById('overlay').style.display = 'block'; 
+                
+                // Fetch settings from database
+                db.collection('api').doc('github_settings').get().then(doc => {
+                    if(doc.exists) {
+                        const data = doc.data();
+                        document.getElementById('dev-owner').value = data.gh_owner || "";
+                        document.getElementById('dev-repo').value = data.gh_repo || "";
+                        document.getElementById('dev-branch').value = data.gh_branch || "";
+                        document.getElementById('dev-token').value = data.gh_token || "";
+                    }
+                }).catch(e => console.error(e));
+            } else {
+                if(passkey !== null) showToast("Incorrect Passkey!");
+            }
+        }
+        
+        function closeDevModal() { 
+            document.getElementById('dev-modal').style.display = 'none'; 
+            document.getElementById('overlay').style.display = 'none'; 
+        }
+        
+        function saveDevSettings() {
+            const owner = document.getElementById('dev-owner').value;
+            const repo = document.getElementById('dev-repo').value;
+            const branch = document.getElementById('dev-branch').value;
+            const token = document.getElementById('dev-token').value;
+            
+            // Save to database
+            db.collection('api').doc('github_settings').set({
+                gh_owner: owner,
+                gh_repo: repo,
+                gh_branch: branch,
+                gh_token: token
+            }).then(() => {
+                showToast("API Settings Saved to Database"); 
+                closeDevModal();
+            }).catch(e => showToast(e.message));
         }
 
     </script>
