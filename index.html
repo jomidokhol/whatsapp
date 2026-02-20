@@ -1,5 +1,3 @@
---- START OF FILE what'sapp.html ---
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -125,10 +123,12 @@
 </head>
 <body>
 
+    <!-- Loading -->
     <div id="loading-screen"><div class="loader"></div></div>
+    
+    <!-- Toasts -->
     <div id="toast-container"></div>
-    <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
-
+    
     <!-- Dev Modal -->
     <div id="dev-modal">
         <h4 style="margin:0 0 15px 0">Developer API Setup</h4>
@@ -140,40 +140,45 @@
     </div>
 
     <!-- Context Menu -->
+    <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
     <div id="context-menu">
-        <div class="menu-opt" onclick="menuAction('reply')"><i class="fas fa-reply"></i>Reply</div>
         <div class="menu-opt" onclick="menuAction('copy')"><i class="fas fa-copy"></i>Copy</div>
         <div class="menu-opt" id="ctx-edit" onclick="menuAction('edit')"><i class="fas fa-pen"></i>Edit</div>
         <div class="menu-opt" id="ctx-del" onclick="menuAction('delete')"><i class="fas fa-trash"></i>Delete</div>
     </div>
 
-    <!-- Views -->
+    <!-- 1. LOGIN -->
     <div id="view-login" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
-        <input type="text" id="login-mobile" placeholder="Mobile Number" value="+880">
+        <p>লগ ইন করুন</p>
+        <input type="email" id="login-email" placeholder="Email Address">
         <input type="password" id="login-pass" placeholder="Password">
         <button class="btn" onclick="handleLogin()">Login</button>
         <button class="btn btn-google" onclick="handleGoogleLogin()">
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" width="18"> Sign in with Google
+            <i class="fab fa-google"></i> Sign in with Google
         </button>
         <div class="link" onclick="navigateTo('view-signup')">Create new account</div>
     </div>
 
+    <!-- 1.5 SIGNUP -->
     <div id="view-signup" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
-        <input type="text" id="signup-mobile" placeholder="Mobile Number (+880...)">
+        <p>নতুন একাউন্ট তৈরি করুন</p>
+        <input type="email" id="signup-email" placeholder="Email Address">
         <input type="password" id="signup-pass" placeholder="Password">
         <button class="btn" onclick="handleSignup()">Create Account</button>
         <div class="link" onclick="navigateTo('view-login')">Already have an account? Login</div>
     </div>
 
+    <!-- 2. SETUP -->
     <div id="view-setup" class="view auth-container flex col">
         <h3>Profile Setup</h3>
         <div class="upload-circle" onclick="document.getElementById('profile-pic-input').click()">
-            <img id="preview-pic" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
+            <img id="preview-pic" src="https://via.placeholder.com/100" alt="">
             <i class="fas fa-camera upload-icon"></i>
         </div>
-        <input type="file" id="profile-pic-input" hidden accept="image/*" onchange="uploadPhotoToGithub(event)">
+        <input type="file" id="profile-pic-input" hidden accept="image/*" onchange="previewImage(event)">
+        
         <input type="text" id="setup-name" placeholder="First Name">
         <input type="text" id="setup-last" placeholder="Last Name">
         <input type="number" id="setup-age" placeholder="Age">
@@ -182,13 +187,15 @@
             <option value="Male">Male</option>
             <option value="Female">Female</option>
         </select>
+        <input type="text" id="setup-bio" placeholder="Bio">
         <button class="btn" onclick="saveProfile()">Save Profile</button>
     </div>
 
+    <!-- 3. CHAT LIST -->
     <div id="view-chat-list" class="view">
         <div class="header">
             <span style="font-weight: bold; font-size: 20px; color: var(--primary);">Friend Circle</span>
-            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px;"></i>
+            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px; color: #555;"></i>
             <div class="menu-dropdown" id="main-menu">
                 <div onclick="openDevModal()"><i class="fas fa-code"></i> Developer Option</div>
                 <div onclick="showToast('Groups coming soon')"><i class="fas fa-users"></i> Create Group</div>
@@ -197,304 +204,549 @@
                 <div onclick="handleLogout()" style="color: red;"><i class="fas fa-sign-out-alt"></i> Logout</div>
             </div>
         </div>
-        <input type="text" class="search-bar" id="chat-search" placeholder="Search contacts..." oninput="filterChats()">
+        <input type="text" class="search-bar" placeholder="Search contacts...">
         
         <div class="chat-list" id="chat-list-container">
-            <!-- Skelton Loaders -->
-            <div class="chat-item"><div class="sk-avatar skeleton"></div><div class="chat-info"><div class="sk-text skeleton"></div><div class="sk-text skeleton" style="width:100px"></div></div></div>
-            <div class="chat-item"><div class="sk-avatar skeleton"></div><div class="chat-info"><div class="sk-text skeleton"></div><div class="sk-text skeleton" style="width:100px"></div></div></div>
+            <!-- Items injected here -->
         </div>
         
-        <div class="fab" onclick="showToast('Feature coming soon')">
+        <div class="fab" onclick="showToast('Search contacts to start')">
             <i class="fas fa-plus"></i>
         </div>
     </div>
 
+    <!-- 4. CHAT ROOM -->
     <div id="view-chat-room" class="view">
         <div class="chat-header">
             <i class="fas fa-arrow-left back-btn" onclick="goBack()"></i>
             <img id="chat-header-img" src="" class="avatar" style="width: 35px; height: 35px; margin-right: 10px;">
             <div class="header-info">
                 <span id="chat-header-name" style="font-weight: 600;">User Name</span>
-                <span id="chat-header-status" class="header-status">Offline</span>
+                <span id="chat-header-status" class="header-status">Online</span>
             </div>
         </div>
-        <div class="messages-area" id="messages-container"></div>
-        <div id="reply-bar">
-            <span id="reply-text-preview"></span>
-            <i class="fas fa-times" onclick="cancelReply()"></i>
+
+        <div class="messages-area" id="messages-container">
+            <!-- Messages Here -->
         </div>
+
         <div class="input-area">
-            <i class="far fa-smile" style="font-size:20px; color:#777"></i>
+            <i class="far fa-smile icon-btn"></i>
             <input type="text" class="input-field" id="msg-input" placeholder="Message">
+            <i class="fas fa-paperclip icon-btn"></i>
             <div class="send-btn" onclick="sendMessage()">
-                <i class="fas fa-paper-plane" id="send-icon"></i>
+                <i class="fas fa-paper-plane"></i>
             </div>
         </div>
     </div>
 
-    <!-- SDKs -->
+    <!-- Firebase JS SDK -->
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
 
     <script>
+        // --- CONFIGURATION ---
         const firebaseConfig = {
             apiKey: "AIzaSyCFNNXY4oRMg8AjhWa9PqCN8gdILmwdRk0",
             authDomain: "autopay-api.firebaseapp.com",
             projectId: "autopay-api",
             storageBucket: "autopay-api.firebasestorage.app",
             messagingSenderId: "560907178391",
-            appId: "1:560907178391:web:aa544aedc91be464cd74d2"
+            appId: "1:560907178391:web:aa544aedc91be464cd74d2",
+            measurementId: "G-X7D91TPCWL"
         };
         firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth(), db = firebase.firestore();
+        const auth = firebase.auth();
+        const db = firebase.firestore();
 
-        let currentUser = null, currentChatUser = null, currentChatId = null;
-        let historyStack = ['view-login'], selectedMsgId = null, selectedMsgText = "";
-        let isEditing = false, replyText = null, uploadedUrl = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+        // --- STATE ---
+        let currentUser = null;
+        let currentChatUser = null;
+        let currentChatId = null;
+        let historyStack =;
+        let typingTimeout = null;
+        let selectedMsgId = null;
+        let selectedMsgText = "";
+        let selectedMsgIsSelf = false;
+        let isEditingMode = false;
 
-        // Navigation with Browser Back Button Control
-        function navigateTo(viewId, pushState = true) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        // --- UTILS ---
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function toggleLoading(show) {
+            document.getElementById('loading-screen').style.display = show ? 'flex' : 'none';
+        }
+
+        function navigateTo(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
             document.getElementById(viewId).classList.add('active');
-            if(pushState) {
-                history.pushState({view: viewId}, "", "#" + viewId);
-                historyStack.push(viewId);
-            }
+            historyStack.push(viewId);
         }
 
-        window.onpopstate = function(event) {
-            if (event.state && event.state.view) {
-                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-                document.getElementById(event.state.view).classList.add('active');
-            }
-        };
-
-        function goBack() { window.history.back(); }
-
-        function showToast(m) {
-            const c = document.getElementById('toast-container');
-            const t = document.createElement('div'); t.className = 'toast'; t.innerText = m;
-            c.appendChild(t); setTimeout(() => t.remove(), 3000);
-        }
-
-        // 3-Dot Menu
-        function toggleMenu() { const m = document.getElementById('main-menu'); m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; }
-        function hideMenu() { document.getElementById('main-menu').style.display = 'none'; }
-
-        // Github API for Setup
-        function openDevModal() { hideMenu(); document.getElementById('dev-modal').style.display = 'block'; document.getElementById('overlay').style.display = 'block'; }
-        function closeDevModal() { document.getElementById('dev-modal').style.display = 'none'; document.getElementById('overlay').style.display = 'none'; }
-        
-        function saveDevSettings() {
-            localStorage.setItem('gh_owner', document.getElementById('dev-owner').value);
-            localStorage.setItem('gh_repo', document.getElementById('dev-repo').value);
-            localStorage.setItem('gh_branch', document.getElementById('dev-branch').value);
-            localStorage.setItem('gh_token', document.getElementById('dev-token').value);
-            showToast("API Settings Saved"); closeDevModal();
-        }
-
-        async function uploadPhotoToGithub(event) {
-            const file = event.target.files[0]; if(!file) return;
-            const token = localStorage.getItem('gh_token');
-            if(!token) return showToast("Setup Developer API first!");
-            
-            const reader = new FileReader(); reader.readAsDataURL(file);
-            reader.onload = async () => {
-                const base64 = reader.result.split(',')[1];
-                const path = `profile_${Date.now()}.png`;
-                const url = `https://api.github.com/repos/${localStorage.getItem('gh_owner')}/${localStorage.getItem('gh_repo')}/contents/${path}`;
+        function goBack() {
+            if (historyStack.length > 1) {
+                historyStack.pop();
+                const prev = historyStack;
+                document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                document.getElementById(prev).classList.add('active');
                 
-                const res = await fetch(url, {
-                    method: 'PUT',
-                    headers: { 'Authorization': `token ${token}`, 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ message: "upload", content: base64, branch: localStorage.getItem('gh_branch') || 'main' })
-                });
-                const data = await res.json();
-                if(data.content) {
-                    uploadedUrl = data.content.download_url;
-                    document.getElementById('preview-pic').src = uploadedUrl;
-                    showToast("Uploaded!");
+                // Clear chat context
+                if(currentChatId) {
+                    currentChatId = null;
+                    currentChatUser = null;
                 }
-            };
+            }
         }
 
-        // Auth
+        function formatLastSeen(timestamp) {
+            if(!timestamp) return "Offline";
+            const date = timestamp.toDate();
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            
+            const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            if(diffDays === 0) return `Last seen today at ${timeStr}`;
+            if(diffDays === 1) return `Last seen yesterday at ${timeStr}`;
+            const dayName = date.toLocaleDateString('en-US', { weekday: 'short' });
+            return `Last seen ${dayName} at ${timeStr}`;
+        }
+
+        // --- 3-DOT MENU & DEV OPTIONS ---
+        function toggleMenu() { 
+            const m = document.getElementById('main-menu'); 
+            m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; 
+        }
+        
+        function hideMenu() { 
+            const m = document.getElementById('main-menu');
+            if(m) m.style.display = 'none'; 
+        }
+
+        function openDevModal() { 
+            hideMenu(); 
+            const pass = prompt("Enter pass-key for Developer Option:");
+            if (pass === "X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5iN2?kL") {
+                document.getElementById('dev-modal').style.display = 'block'; 
+                document.getElementById('overlay').style.display = 'block'; 
+                
+                // Load existing config from api collection
+                if(currentUser) {
+                    db.collection('api').doc(currentUser.uid).get().then(doc => {
+                        if (doc.exists) {
+                            const data = doc.data();
+                            document.getElementById('dev-owner').value = data.gh_owner || '';
+                            document.getElementById('dev-repo').value = data.gh_repo || '';
+                            document.getElementById('dev-branch').value = data.gh_branch || '';
+                            document.getElementById('dev-token').value = data.gh_token || '';
+                        }
+                    });
+                }
+            } else if (pass !== null) {
+                showToast("Incorrect pass-key");
+            }
+        }
+        
+        function closeDevModal() { 
+            document.getElementById('dev-modal').style.display = 'none'; 
+            document.getElementById('overlay').style.display = 'none'; 
+        }
+
+        function saveDevSettings() {
+            if(!currentUser) return showToast("Please login first");
+            
+            const owner = document.getElementById('dev-owner').value;
+            const repo = document.getElementById('dev-repo').value;
+            const branch = document.getElementById('dev-branch').value;
+            const token = document.getElementById('dev-token').value;
+            
+            toggleLoading(true);
+            db.collection('api').doc(currentUser.uid).set({
+                gh_owner: owner,
+                gh_repo: repo,
+                gh_branch: branch,
+                gh_token: token,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }, { merge: true }).then(() => {
+                toggleLoading(false);
+                showToast("API Settings Saved to Database"); 
+                closeDevModal();
+            }).catch(err => {
+                toggleLoading(false);
+                showToast("Error: " + err.message);
+            });
+        }
+
+        // --- AUTH & ONLINE STATUS ---
+        
+        function handleLogout() {
+            auth.signOut();
+            hideMenu();
+        }
+
+        function setOnlineStatus(isOnline) {
+            if(!currentUser) return;
+            db.collection('users').doc(currentUser.uid).update({
+                isOnline: isOnline,
+                lastSeen: firebase.firestore.FieldValue.serverTimestamp()
+            });
+        }
+
+        window.addEventListener('focus', () => setOnlineStatus(true));
+        window.addEventListener('blur', () => setOnlineStatus(false));
+
         auth.onAuthStateChanged(user => {
-            document.getElementById('loading-screen').style.display = 'none';
+            toggleLoading(false);
             if (user) {
-                currentUser = user; setOnline(true);
-                db.collection('users').doc(user.uid).get().then(doc => {
-                    if(doc.exists) { navigateTo('view-chat-list'); loadChatList(); }
-                    else navigateTo('view-setup');
-                });
-            } else navigateTo('view-login');
+                currentUser = user;
+                setOnlineStatus(true);
+                checkUserProfile();
+            } else {
+                navigateTo('view-login');
+            }
         });
 
         function handleLogin() {
-            const m = document.getElementById('login-mobile').value.replace(/\D/g,'') + "@fc.app";
+            const e = document.getElementById('login-email').value.trim();
             const p = document.getElementById('login-pass').value;
-            auth.signInWithEmailAndPassword(m,p).catch(e => showToast(e.message));
+            if(!e || !p) return;
+            toggleLoading(true);
+            auth.signInWithEmailAndPassword(e, p).catch(err => {
+                toggleLoading(false); showToast(err.message);
+            });
         }
 
         function handleSignup() {
-            const m = document.getElementById('signup-mobile').value.replace(/\D/g,'') + "@fc.app";
+            const e = document.getElementById('signup-email').value.trim();
             const p = document.getElementById('signup-pass').value;
-            auth.createUserWithEmailAndPassword(m,p).catch(e => showToast(e.message));
+            if(!e || !p) return;
+            toggleLoading(true);
+            auth.createUserWithEmailAndPassword(e, p).catch(err => {
+                toggleLoading(false); showToast(err.message);
+            });
         }
 
-        function handleLogout() { auth.signOut(); hideMenu(); }
+        function handleGoogleLogin() {
+            auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => showToast(e.message));
+        }
 
-        function setOnline(s) { 
-            if(currentUser) db.collection('users').doc(currentUser.uid).update({ isOnline: s, lastSeen: firebase.firestore.FieldValue.serverTimestamp() }); 
+        async function checkUserProfile() {
+            const doc = await db.collection('users').doc(currentUser.uid).get();
+            if (doc.exists) {
+                navigateTo('view-chat-list');
+                loadChatList();
+            } else {
+                navigateTo('view-setup');
+            }
         }
 
         async function saveProfile() {
+            const name = document.getElementById('setup-name').value;
+            if(!name) return;
             await db.collection('users').doc(currentUser.uid).set({
-                name: document.getElementById('setup-name').value,
-                photo: uploadedUrl, uid: currentUser.uid, isOnline: true
+                name: name,
+                photo: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png", // Dummy
+                uid: currentUser.uid,
+                isOnline: true
             });
-            navigateTo('view-chat-list'); loadChatList();
+            navigateTo('view-chat-list');
+            loadChatList();
         }
 
-        // Chat List & Search
+        function previewImage(event) {
+            const file = event.target.files;
+            if(file){
+                const reader = new FileReader();
+                reader.onload = function(e){ document.getElementById('preview-pic').src = e.target.result; }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // --- CHAT LIST (Modified for Ordering) ---
+
         function loadChatList() {
             const container = document.getElementById('chat-list-container');
-            db.collection('users').onSnapshot(snap => {
-                container.innerHTML = "";
-                snap.forEach(doc => {
-                    const user = doc.data(); if(user.uid === currentUser.uid) return;
-                    const chatId = [currentUser.uid, user.uid].sort().join('_');
+            container.innerHTML = "";
+
+            // Query all users
+            db.collection('users').get().then(snapshot => {
+                snapshot.forEach(doc => {
+                    const user = doc.data();
+                    if (user.uid === currentUser.uid) return;
+
+                    const chatId =.sort().join('_');
                     const div = document.createElement('div');
-                    div.className = 'chat-item'; div.id = `chat-item-${chatId}`;
+                    div.className = 'chat-item';
+                    div.id = `chat-item-${chatId}`;
+                    // Set default low order
+                    div.style.order = "9999"; 
+                    
                     div.innerHTML = `
                         <img src="${user.photo}" class="avatar">
                         <div class="chat-info">
                             <div class="chat-name">${user.name}</div>
-                            <div class="last-msg" id="last-${chatId}">Start chatting</div>
+                            <div class="last-msg" id="last-msg-${chatId}">Start chatting</div>
                         </div>
-                        <div id="dot-${chatId}" class="unread-dot hidden"></div>
                     `;
                     div.onclick = () => openChat(user);
                     container.appendChild(div);
 
-                    db.collection('chats').doc(chatId).onSnapshot(cDoc => {
-                        if(cDoc.exists) {
-                            const d = cDoc.data();
-                            document.getElementById(`last-${chatId}`).innerText = (d.typing && d.typing[user.uid]) ? "Typing..." : (d.lastMsg || "");
-                            if(d.lastSender !== currentUser.uid && d.unread) document.getElementById(`dot-${chatId}`).classList.remove('hidden');
-                            div.style.order = -d.time?.toMillis() || 0;
+                    // Listen for updates on this specific chat (Metadata)
+                    db.collection('chats').doc(chatId).onSnapshot(chatDoc => {
+                        const lastMsgEl = document.getElementById(`last-msg-${chatId}`);
+                        const itemEl = document.getElementById(`chat-item-${chatId}`);
+                        
+                        if(chatDoc.exists) {
+                            const data = chatDoc.data();
+                            
+                            // 1. Chat List Ordering: Use timestamp to negate order (newer = smaller negative number)
+                            if(data.lastMessageTime) {
+                                const ts = data.lastMessageTime.toMillis();
+                                itemEl.style.order = -ts; // Higher TS = Lower Order val = Top of list
+                            }
+
+                            // Typing logic
+                            if(data.typing && data.typing) {
+                                lastMsgEl.innerText = "Typing...";
+                                lastMsgEl.classList.add('typing');
+                            } else {
+                                lastMsgEl.classList.remove('typing');
+                                if(data.lastMessage) {
+                                    let txt = data.lastMessage.length > 15 ? data.lastMessage.substring(0,15)+"..." : data.lastMessage;
+                                    lastMsgEl.innerHTML = txt;
+                                }
+                            }
                         }
                     });
                 });
             });
         }
 
-        function filterChats() {
-            const q = document.getElementById('chat-search').value.toLowerCase();
-            document.querySelectorAll('.chat-item').forEach(item => {
-                const name = item.querySelector('.chat-name').innerText.toLowerCase();
-                item.style.display = name.includes(q) ? 'flex' : 'none';
-            });
-        }
+        // --- CHAT ROOM & TICKS ---
+        let chatUnsubscribe;
 
-        // Chat Room Logic
         function openChat(user) {
             currentChatUser = user;
-            currentChatId = [currentUser.uid, user.uid].sort().join('_');
+            currentChatId =.sort().join('_');
+            
             document.getElementById('chat-header-name').innerText = user.name;
             document.getElementById('chat-header-img').src = user.photo;
-            db.collection('chats').doc(currentChatId).update({ unread: false, lastSender: "" }).catch(()=>{});
             
-            db.collection('users').doc(user.uid).onSnapshot(d => {
-                const u = d.data();
-                document.getElementById('chat-header-status').innerText = u.isOnline ? "Online" : "Offline";
+            // Online/Last Seen Logic
+            db.collection('users').doc(user.uid).onSnapshot(doc => {
+                const u = doc.data();
+                const statusEl = document.getElementById('chat-header-status');
+                if(u.isOnline) {
+                    statusEl.innerText = "Online";
+                } else {
+                    statusEl.innerText = formatLastSeen(u.lastSeen);
+                }
             });
 
-            navigateTo('view-chat-room'); loadMessages();
+            // Typing Indicator Listener
+            db.collection('chats').doc(currentChatId).onSnapshot(doc => {
+                 if(doc.exists && doc.data().typing && doc.data().typing) {
+                     document.getElementById('chat-header-status').innerText = "Typing...";
+                 }
+            });
+
+            navigateTo('view-chat-room');
+            loadMessages();
         }
 
         function loadMessages() {
-            const c = document.getElementById('messages-container'); c.innerHTML = "";
-            db.collection('chats').doc(currentChatId).collection('messages').orderBy('timestamp','asc').onSnapshot(s => {
-                s.docChanges().forEach(change => {
-                    if(change.type === "added") renderMsg(change.doc.id, change.doc.data(), c);
-                    if(change.type === "modified") updateMsgTicks(change.doc.id, change.doc.data());
+            const container = document.getElementById('messages-container');
+            if(chatUnsubscribe) chatUnsubscribe();
+
+            chatUnsubscribe = db.collection('chats').doc(currentChatId).collection('messages')
+                .orderBy('timestamp', 'asc')
+                .onSnapshot(snapshot => {
+                    snapshot.docChanges().forEach(change => {
+                        if(change.type === "added") {
+                            renderMessage(change.doc, container);
+                        }
+                        if(change.type === "modified") {
+                            updateMessage(change.doc);
+                        }
+                    });
+                    
+                    // Mark received messages as Seen
+                    snapshot.docs.forEach(doc => {
+                        const msg = doc.data();
+                        if(msg.senderId !== currentUser.uid && msg.status !== 'seen') {
+                            doc.ref.update({ status: 'seen' });
+                        }
+                    });
+
+                    container.scrollTop = container.scrollHeight;
                 });
-                c.scrollTop = c.scrollHeight;
-            });
         }
 
-        function renderMsg(id, m, c) {
-            const isSelf = m.sender === currentUser.uid;
+        function getTickHTML(status) {
+            // 3. Ticks Logic
+            if(status === 'sent') return `<i class="fas fa-check tick-icon"></i>`; // 1 tick
+            if(status === 'delivered') return `<i class="fas fa-check-double tick-icon"></i>`; // 2 grey
+            if(status === 'seen') return `<i class="fas fa-check-double tick-icon tick-seen"></i>`; // 2 green
+            return `<i class="far fa-clock tick-icon"></i>`; // Pending
+        }
+
+        function renderMessage(doc, container) {
+            const msg = doc.data();
             const div = document.createElement('div');
+            const isSelf = msg.senderId === currentUser.uid;
+            
             div.className = `msg-bubble ${isSelf ? 'msg-self' : 'msg-other'}`;
-            div.id = `msg-${id}`;
+            div.id = doc.id;
             
-            let tick = isSelf ? (m.status === 'seen' ? '<i class="fas fa-check-double tick-seen"></i>' : (m.status === 'sent' ? '<i class="fas fa-check"></i>' : '<i class="far fa-clock"></i>')) : '';
-            let replyHtml = m.reply ? `<div class="reply-in-msg">${m.reply}</div>` : '';
+            // Edit Label
+            const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
+            
+            // Content
+            div.innerHTML = `
+                ${editLabel}
+                <span>${msg.text}</span>
+                <div class="msg-meta">
+                     <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+                     ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status || 'sent')}</span>` : ''}
+                </div>
+            `;
+            
+            // Long Press
+            let timer;
+            div.addEventListener('touchstart', () => {
+                timer = setTimeout(() => openContextMenu(doc.id, msg.text, isSelf), 600);
+            });
+            div.addEventListener('touchend', () => clearTimeout(timer));
+            div.addEventListener('touchmove', () => clearTimeout(timer));
 
-            div.innerHTML = `${replyHtml}<span>${m.text}</span><div class="msg-meta"><span>${m.timestamp?.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) || ''}</span>${tick}</div>`;
-            
-            // Drag and Hold logic
-            let startX = 0;
-            div.ontouchstart = (e) => { startX = e.touches[0].clientX; div.timer = setTimeout(() => openContextMenu(id, m.text, isSelf), 600); };
-            div.ontouchend = (e) => { 
-                clearTimeout(div.timer); 
-                if(e.changedTouches[0].clientX - startX > 50) setReply(m.text); 
-            };
-            
-            c.appendChild(div);
-            if(!isSelf && m.status !== 'seen') db.collection('chats').doc(currentChatId).collection('messages').doc(id).update({status:'seen'});
+            container.appendChild(div);
         }
 
-        function updateMsgTicks(id, m) {
-            const el = document.getElementById(`msg-${id}`); if(!el || m.sender !== currentUser.uid) return;
-            const meta = el.querySelector('.msg-meta');
-            meta.innerHTML = `<span>${m.timestamp?.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) || ''}</span>` + (m.status === 'seen' ? '<i class="fas fa-check-double tick-seen"></i>' : '<i class="fas fa-check"></i>');
+        function updateMessage(doc) {
+            const div = document.getElementById(doc.id);
+            if(!div) return;
+            
+            const msg = doc.data();
+            const isSelf = msg.senderId === currentUser.uid;
+            const editLabel = msg.isEdited ? `<span class="edited-label">Edited</span>` : '';
+            
+            div.innerHTML = `
+                ${editLabel}
+                <span>${msg.text}</span>
+                <div class="msg-meta">
+                     <span style="font-size:9px">${msg.timestamp ? msg.timestamp.toDate().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}</span>
+                     ${isSelf ? `<span id="tick-${doc.id}">${getTickHTML(msg.status)}</span>` : ''}
+                </div>
+            `;
         }
 
-        // Typing & Send
-        document.getElementById('msg-input').oninput = () => {
-            db.collection('chats').doc(currentChatId).set({ typing: { [currentUser.uid]: true } }, {merge:true});
-            clearTimeout(window.tOut);
-            window.tOut = setTimeout(() => db.collection('chats').doc(currentChatId).set({ typing: { [currentUser.uid]: false } }, {merge:true}), 2000);
-        };
-
-        function setReply(t) { replyText = t; document.getElementById('reply-bar').style.display = 'flex'; document.getElementById('reply-text-preview').innerText = t; }
-        function cancelReply() { replyText = null; document.getElementById('reply-bar').style.display = 'none'; }
+        // --- INPUT & SEND ---
+        document.getElementById('msg-input').addEventListener('input', () => {
+            if(currentChatId) {
+                db.collection('chats').doc(currentChatId).set({
+                    typing: {: true }
+                }, { merge: true });
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    db.collection('chats').doc(currentChatId).set({
+                        typing: {: false }
+                    }, { merge: true });
+                }, 1000);
+            }
+        });
 
         function sendMessage() {
-            const i = document.getElementById('msg-input'); const t = i.value.trim(); if(!t) return;
-            if(isEditing) {
-                db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).update({text: t, edited: true});
-                isEditing = false; document.getElementById('send-icon').className = "fas fa-paper-plane";
-            } else {
-                const mData = { text: t, sender: currentUser.uid, timestamp: firebase.firestore.FieldValue.serverTimestamp(), status: 'pending', reply: replyText };
-                db.collection('chats').doc(currentChatId).collection('messages').add(mData).then(doc => doc.update({status: 'sent'}));
-                db.collection('chats').doc(currentChatId).set({ lastMsg: t, time: firebase.firestore.FieldValue.serverTimestamp(), lastSender: currentUser.uid, unread: true }, {merge:true});
+            const input = document.getElementById('msg-input');
+            const text = input.value.trim();
+            if(!text) return;
+
+            if(isEditingMode && selectedMsgId) {
+                // 4. Edit Logic: Update existing
+                db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).update({
+                    text: text,
+                    isEdited: true
+                });
+                
+                // Reset UI
+                input.value = "";
+                isEditingMode = false;
+                selectedMsgId = null;
+                document.querySelector('.send-btn').innerHTML = `<i class="fas fa-paper-plane"></i>`;
+                return;
             }
-            i.value = ""; cancelReply();
+
+            // Normal Send
+            const msgData = {
+                text: text,
+                senderId: currentUser.uid,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp(),
+                status: 'sent', // Initial status
+                isEdited: false
+            };
+
+            db.collection('chats').doc(currentChatId).collection('messages').add(msgData);
+            
+            // Update Chat Meta for Ordering
+            db.collection('chats').doc(currentChatId).set({
+                lastMessage: text,
+                lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(),
+                senderId: currentUser.uid,
+                typing: {: false }
+            }, { merge: true });
+
+            input.value = "";
         }
 
-        // Context Actions
-        function openContextMenu(id, t, self) {
-            selectedMsgId = id; selectedMsgText = t;
-            document.getElementById('ctx-edit').style.display = self ? 'block' : 'none';
-            document.getElementById('ctx-del').style.display = self ? 'block' : 'none';
-            document.getElementById('context-menu').style.transform = "translateY(0)";
-            document.getElementById('overlay').style.display = "block";
-        }
-        function closeContextMenu() { document.getElementById('context-menu').style.transform = "translateY(100%)"; document.getElementById('overlay').style.display = "none"; }
+        // --- CONTEXT MENU (Edit/Copy) ---
+        function openContextMenu(id, text, isSelf) {
+            selectedMsgId = id;
+            selectedMsgText = text;
+            selectedMsgIsSelf = isSelf;
+            
+            const menu = document.getElementById('context-menu');
+            const overlay = document.getElementById('overlay');
+            
+            // Hide Edit/Delete if not self
+            document.getElementById('ctx-edit').style.display = isSelf ? 'block' : 'none';
+            document.getElementById('ctx-del').style.display = isSelf ? 'block' : 'none';
 
-        function menuAction(a) {
+            menu.style.transform = "translateY(0)";
+            overlay.style.display = "block";
+        }
+
+        function closeContextMenu() {
+            document.getElementById('context-menu').style.transform = "translateY(100%)";
+            document.getElementById('overlay').style.display = "none";
+        }
+
+        function menuAction(action) {
             closeContextMenu();
-            if(a === 'copy') { navigator.clipboard.writeText(selectedMsgText); showToast("Copied"); }
-            if(a === 'reply') setReply(selectedMsgText);
-            if(a === 'edit') { isEditing = true; document.getElementById('msg-input').value = selectedMsgText; document.getElementById('send-icon').className = "fas fa-check"; }
-            if(a === 'delete') db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).delete();
+            
+            if(action === 'copy') {
+                // 4. Copy Logic
+                navigator.clipboard.writeText(selectedMsgText).then(() => showToast("Copied!"));
+            }
+            else if (action === 'edit') {
+                // 4. Edit Logic: Load to input, change send btn
+                isEditingMode = true;
+                const input = document.getElementById('msg-input');
+                input.value = selectedMsgText;
+                input.focus();
+                document.querySelector('.send-btn').innerHTML = `<i class="fas fa-check"></i>`; // Change icon to check
+            }
+            else if (action === 'delete') {
+                 db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).delete();
+            }
         }
+
     </script>
 </body>
 </html>
