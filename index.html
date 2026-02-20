@@ -320,7 +320,8 @@
 
 <script>
     // ---------------- FIREBASE CONFIG (ডাটাবেইজ কনফিগারেশন) ----------------
-    const firebaseConfig = {
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
   apiKey: "AIzaSyCFNNXY4oRMg8AjhWa9PqCN8gdILmwdRk0",
   authDomain: "autopay-api.firebaseapp.com",
   projectId: "autopay-api",
@@ -328,7 +329,7 @@
   messagingSenderId: "560907178391",
   appId: "1:560907178391:web:aa544aedc91be464cd74d2",
   measurementId: "G-X7D91TPCWL"
-    };
+};
     firebase.initializeApp(firebaseConfig);
     const auth = firebase.auth();
     const db = firebase.firestore();
