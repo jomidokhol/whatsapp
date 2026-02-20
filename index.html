@@ -8,6 +8,7 @@
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
     
+    <!-- THEME COPIED FROM whatsapp2.html -->
     <style>
         :root {
             --primary: #00A8E8; /* Sky Blue */
@@ -79,6 +80,8 @@
         .search-bar { width: 92%; padding: 10px 15px; background: var(--grey-light); border-radius: 20px; border: none; margin: 10px auto; display: block; }
         .chat-list { flex: 1; overflow-y: auto; padding-bottom: 80px; display: flex; flex-direction: column;}
         .chat-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; background: white; position: relative; }
+        /* Chat item order handled via JS */
+        .chat-item:active { background: #f9f9f9; }
         .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; margin-right: 15px; }
         .chat-info { flex: 1; overflow: hidden; }
         .chat-name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
@@ -92,24 +95,27 @@
         #dev-modal { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 85%; max-width: 350px; background: white; border-radius: 15px; padding: 20px; z-index: 3000; box-shadow: 0 10px 30px rgba(0,0,0,0.3); display: none; }
 
         /* Chat Room */
-        .chat-header { display: flex; align-items: center; padding: 10px 15px; background: var(--primary); color: white; }
+        .chat-header { display: flex; align-items: center; padding: 10px 15px; background: var(--primary); color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
         .back-btn { margin-right: 15px; font-size: 20px; cursor: pointer; }
         .header-info { display: flex; flex-direction: column; }
         .header-status { font-size: 11px; opacity: 0.9; }
+        
         .messages-area { flex: 1; background: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-color: #f0f2f5; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 5px; }
         
         /* Message Bubbles & Reply */
-        .msg-bubble { max-width: 75%; padding: 8px 12px; border-radius: 15px; font-size: 15px; position: relative; word-wrap: break-word; display: flex; flex-direction: column; transition: transform 0.2s; }
+        .msg-bubble { max-width: 75%; padding: 8px 12px; border-radius: 15px; font-size: 15px; line-height: 1.4; position: relative; word-wrap: break-word; display: flex; flex-direction: column; transition: transform 0.2s; }
         .msg-self { align-self: flex-end; background: var(--bubble-self); color: black; border-bottom-right-radius: 2px; }
         .msg-other { align-self: flex-start; background: var(--bubble-other); color: white; border-bottom-left-radius: 2px; }
         .reply-in-msg { background: rgba(0,0,0,0.05); border-left: 3px solid var(--primary); padding: 5px; margin-bottom: 5px; font-size: 12px; border-radius: 4px; }
-        
+
         .msg-meta { font-size: 10px; display: flex; justify-content: flex-end; align-items: center; gap: 3px; margin-top: 2px; opacity: 0.7; }
+        .tick-icon { font-size: 10px; }
         .tick-seen { color: var(--tick-seen); }
-        .edited-label { font-size: 9px; opacity: 0.8; font-style: italic; }
+        .edited-label { font-size: 9px; opacity: 0.8; margin-bottom: 2px; font-style: italic; display: block;}
 
         .input-area { padding: 10px; background: white; display: flex; align-items: center; gap: 10px; border-top: 1px solid #ddd; }
         .input-field { flex: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid #ddd; outline: none; }
+        .icon-btn { font-size: 20px; color: #777; padding: 5px; cursor: pointer; }
         .send-btn { background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; }
 
         /* Context Menu */
@@ -117,8 +123,6 @@
         #context-menu { position: fixed; bottom: 0; left: 0; width: 100%; background: white; border-radius: 20px 20px 0 0; z-index: 2000; transform: translateY(100%); transition: transform 0.3s; padding: 20px; display: flex; justify-content: space-around; }
         .menu-opt { text-align: center; color: #555; font-size: 14px; }
         .menu-opt i { font-size: 22px; margin-bottom: 8px; display: block; color: var(--primary); }
-
-        #reply-bar { background: #f0f0f0; padding: 8px 15px; display: none; justify-content: space-between; align-items: center; border-top: 1px solid #ddd; font-size: 13px; }
     </style>
 </head>
 <body>
@@ -129,10 +133,10 @@
     <!-- Toasts -->
     <div id="toast-container"></div>
     
-    <!-- Context Menu & Modals -->
+    <!-- Overlays -->
     <div class="overlay" id="overlay" onclick="closeContextMenu(); closeDevModal(); hideMenu();"></div>
-    
-    <!-- Dev Modal -->
+
+    <!-- Dev Modal (Copied Structure, New Save Logic) -->
     <div id="dev-modal">
         <h4 style="margin:0 0 15px 0">Developer API Setup</h4>
         <input type="text" id="dev-owner" placeholder="GitHub Owner">
@@ -141,14 +145,15 @@
         <input type="password" id="dev-token" placeholder="GitHub Token">
         <button class="btn" onclick="saveDevSettings()">Save API</button>
     </div>
-
+    
+    <!-- Context Menu -->
     <div id="context-menu">
         <div class="menu-opt" onclick="menuAction('copy')"><i class="fas fa-copy"></i>Copy</div>
         <div class="menu-opt" id="ctx-edit" onclick="menuAction('edit')"><i class="fas fa-pen"></i>Edit</div>
         <div class="menu-opt" id="ctx-del" onclick="menuAction('delete')"><i class="fas fa-trash"></i>Delete</div>
     </div>
 
-    <!-- 1. LOGIN -->
+    <!-- 1. LOGIN (Modified for Email) -->
     <div id="view-login" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
         <p>লগ ইন করুন</p>
@@ -161,7 +166,7 @@
         <div class="link" onclick="navigateTo('view-signup')">Create new account</div>
     </div>
 
-    <!-- 1.5 SIGNUP -->
+    <!-- 1.5 SIGNUP (Modified for Email) -->
     <div id="view-signup" class="view auth-container flex col">
         <div class="logo">Friend Circle</div>
         <p>নতুন একাউন্ট তৈরি করুন</p>
@@ -192,11 +197,12 @@
         <button class="btn" onclick="saveProfile()">Save Profile</button>
     </div>
 
-    <!-- 3. CHAT LIST -->
+    <!-- 3. CHAT LIST (Modified Header for 3-Dot Menu) -->
     <div id="view-chat-list" class="view">
         <div class="header">
             <span style="font-weight: bold; font-size: 20px; color: var(--primary);">Friend Circle</span>
-            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px;"></i>
+            <!-- 3-Dot Icon & Menu -->
+            <i class="fas fa-ellipsis-v" onclick="toggleMenu()" style="cursor: pointer; padding: 5px; color: #555;"></i>
             <div class="menu-dropdown" id="main-menu">
                 <div onclick="openDevModal()"><i class="fas fa-code"></i> Developer Option</div>
                 <div onclick="showToast('Groups coming soon')"><i class="fas fa-users"></i> Create Group</div>
@@ -265,51 +271,117 @@
         let currentUser = null;
         let currentChatUser = null;
         let currentChatId = null;
-        let historyStack =;
+        let historyStack = ['view-login'];
         let typingTimeout = null;
         let selectedMsgId = null;
         let selectedMsgText = "";
         let selectedMsgIsSelf = false;
         let isEditingMode = false;
 
+        // --- MENU & DEVELOPER FUNCTIONS ---
+
+        function toggleMenu() { 
+            const m = document.getElementById('main-menu'); 
+            const overlay = document.getElementById('overlay');
+            if (m.style.display === 'flex') {
+                m.style.display = 'none';
+                overlay.style.display = 'none';
+            } else {
+                m.style.display = 'flex';
+                overlay.style.display = 'block';
+            }
+        }
+        
+        function hideMenu() { 
+            document.getElementById('main-menu').style.display = 'none'; 
+        }
+
+        // 3. Developer Option with Passkey
+        function openDevModal() { 
+            hideMenu(); 
+            const passKey = "[X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5[hO4]iN2?kL]";
+            const inputPass = prompt("Enter Developer Passkey:");
+            
+            if (inputPass === passKey) {
+                document.getElementById('dev-modal').style.display = 'block'; 
+                document.getElementById('overlay').style.display = 'block';
+                // Load existing settings if any
+                db.collection('api').doc('config').get().then(doc => {
+                    if(doc.exists) {
+                        const d = doc.data();
+                        document.getElementById('dev-owner').value = d.owner || '';
+                        document.getElementById('dev-repo').value = d.repo || '';
+                        document.getElementById('dev-branch').value = d.branch || '';
+                        document.getElementById('dev-token').value = d.token || '';
+                    }
+                });
+            } else {
+                showToast("Access Denied: Wrong Passkey");
+            }
+        }
+        
+        function closeDevModal() { 
+            document.getElementById('dev-modal').style.display = 'none'; 
+            document.getElementById('overlay').style.display = 'none'; 
+        }
+        
+        // 4. Save API Data to Firestore 'api' collection
+        function saveDevSettings() {
+            const owner = document.getElementById('dev-owner').value;
+            const repo = document.getElementById('dev-repo').value;
+            const branch = document.getElementById('dev-branch').value;
+            const token = document.getElementById('dev-token').value;
+
+            toggleLoading(true);
+            db.collection('api').doc('config').set({
+                owner: owner,
+                repo: repo,
+                branch: branch,
+                token: token,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+            }).then(() => {
+                toggleLoading(false);
+                showToast("API Settings Saved to Database"); 
+                closeDevModal();
+            }).catch(e => {
+                toggleLoading(false);
+                showToast("Error saving: " + e.message);
+            });
+        }
+
         // --- UTILS ---
-        function showToast(m) {
-            const c = document.getElementById('toast-container');
-            const t = document.createElement('div'); t.className = 'toast'; t.innerText = m;
-            c.appendChild(t); setTimeout(() => t.remove(), 3000);
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerText = msg;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
         }
 
         function toggleLoading(show) {
             document.getElementById('loading-screen').style.display = show ? 'flex' : 'none';
         }
 
-        // Navigation with Browser Back Button Control
-        function navigateTo(viewId, pushState = true) {
-            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+        function navigateTo(viewId) {
+            document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
             document.getElementById(viewId).classList.add('active');
-            if(pushState) {
-                history.pushState({view: viewId}, "", "#" + viewId);
-                historyStack.push(viewId);
-            }
+            historyStack.push(viewId);
         }
 
-        window.onpopstate = function(event) {
-            if (event.state && event.state.view) {
-                document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-                document.getElementById(event.state.view).classList.add('active');
+        function goBack() {
+            if (historyStack.length > 1) {
+                historyStack.pop();
+                const prev = historyStack[historyStack.length - 1];
+                document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+                document.getElementById(prev).classList.add('active');
                 
-                // Clear chat context if leaving chat room
-                if(event.state.view !== 'view-chat-room') {
-                    if (currentChatId) {
-                        currentChatId = null;
-                        currentChatUser = null;
-                    }
+                // Clear chat context
+                if(currentChatId) {
+                    currentChatId = null;
+                    currentChatUser = null;
                 }
             }
-        };
-
-        function goBack() { 
-            window.history.back(); 
         }
 
         function formatLastSeen(timestamp) {
@@ -350,28 +422,34 @@
             }
         });
 
+        // 2. Updated Login/Signup to use Email
         function handleLogin() {
-            const e = document.getElementById('login-email').value.trim();
+            const email = document.getElementById('login-email').value;
             const p = document.getElementById('login-pass').value;
-            if(!e || !p) return;
+            if(!email || !p) return;
             toggleLoading(true);
-            auth.signInWithEmailAndPassword(e, p).catch(err => {
-                toggleLoading(false); showToast(err.message);
+            auth.signInWithEmailAndPassword(email, p).catch(e => {
+                toggleLoading(false); showToast(e.message);
             });
         }
 
         function handleSignup() {
-            const e = document.getElementById('signup-email').value.trim();
+            const email = document.getElementById('signup-email').value;
             const p = document.getElementById('signup-pass').value;
-            if(!e || !p) return;
+            if(!email || !p) return;
             toggleLoading(true);
-            auth.createUserWithEmailAndPassword(e, p).catch(err => {
-                toggleLoading(false); showToast(err.message);
+            auth.createUserWithEmailAndPassword(email, p).catch(e => {
+                toggleLoading(false); showToast(e.message);
             });
         }
 
         function handleGoogleLogin() {
             auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => showToast(e.message));
+        }
+
+        function handleLogout() { 
+            auth.signOut(); 
+            hideMenu(); 
         }
 
         async function checkUserProfile() {
@@ -398,7 +476,7 @@
         }
 
         function previewImage(event) {
-            const file = event.target.files;
+            const file = event.target.files[0];
             if(file){
                 const reader = new FileReader();
                 reader.onload = function(e){ document.getElementById('preview-pic').src = e.target.result; }
@@ -418,7 +496,7 @@
                     const user = doc.data();
                     if (user.uid === currentUser.uid) return;
 
-                    const chatId =.sort().join('_');
+                    const chatId = [currentUser.uid, user.uid].sort().join('_');
                     const div = document.createElement('div');
                     div.className = 'chat-item';
                     div.id = `chat-item-${chatId}`;
@@ -450,7 +528,7 @@
                             }
 
                             // Typing logic
-                            if(data.typing && data.typing) {
+                            if(data.typing && data.typing[user.uid]) {
                                 lastMsgEl.innerText = "Typing...";
                                 lastMsgEl.classList.add('typing');
                             } else {
@@ -471,7 +549,7 @@
 
         function openChat(user) {
             currentChatUser = user;
-            currentChatId =.sort().join('_');
+            currentChatId = [currentUser.uid, user.uid].sort().join('_');
             
             document.getElementById('chat-header-name').innerText = user.name;
             document.getElementById('chat-header-img').src = user.photo;
@@ -489,7 +567,7 @@
 
             // Typing Indicator Listener
             db.collection('chats').doc(currentChatId).onSnapshot(doc => {
-                 if(doc.exists && doc.data().typing && doc.data().typing) {
+                 if(doc.exists && doc.data().typing && doc.data().typing[user.uid]) {
                      document.getElementById('chat-header-status').innerText = "Typing...";
                  }
             });
@@ -588,12 +666,12 @@
         document.getElementById('msg-input').addEventListener('input', () => {
             if(currentChatId) {
                 db.collection('chats').doc(currentChatId).set({
-                    typing: {: true }
+                    typing: { [currentUser.uid]: true }
                 }, { merge: true });
                 clearTimeout(typingTimeout);
                 typingTimeout = setTimeout(() => {
                     db.collection('chats').doc(currentChatId).set({
-                        typing: {: false }
+                        typing: { [currentUser.uid]: false }
                     }, { merge: true });
                 }, 1000);
             }
@@ -635,7 +713,7 @@
                 lastMessage: text,
                 lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(),
                 senderId: currentUser.uid,
-                typing: {: false }
+                typing: { [currentUser.uid]: false }
             }, { merge: true });
 
             input.value = "";
@@ -681,66 +759,6 @@
             else if (action === 'delete') {
                  db.collection('chats').doc(currentChatId).collection('messages').doc(selectedMsgId).delete();
             }
-        }
-
-        // --- 3-DOT MENU & DEV OPTIONS ---
-        function toggleMenu() { 
-            const m = document.getElementById('main-menu'); 
-            m.style.display = m.style.display === 'flex' ? 'none' : 'flex'; 
-        }
-        
-        function hideMenu() { 
-            document.getElementById('main-menu').style.display = 'none'; 
-        }
-        
-        function handleLogout() { 
-            auth.signOut(); 
-            hideMenu(); 
-        }
-
-        function openDevModal() { 
-            hideMenu(); 
-            const passkey = prompt("Enter Developer Passkey:");
-            if (passkey === "X9#mP2$kL5@nQ8!wR3%vS7^bT4&jU6*cH1(dG0)fE9-aB8=zD7+gW5iN2?kL") {
-                document.getElementById('dev-modal').style.display = 'block'; 
-                document.getElementById('overlay').style.display = 'block'; 
-                
-                // Fetch settings from database
-                db.collection('api').doc('github_settings').get().then(doc => {
-                    if(doc.exists) {
-                        const data = doc.data();
-                        document.getElementById('dev-owner').value = data.gh_owner || "";
-                        document.getElementById('dev-repo').value = data.gh_repo || "";
-                        document.getElementById('dev-branch').value = data.gh_branch || "";
-                        document.getElementById('dev-token').value = data.gh_token || "";
-                    }
-                }).catch(e => console.error(e));
-            } else {
-                if(passkey !== null) showToast("Incorrect Passkey!");
-            }
-        }
-        
-        function closeDevModal() { 
-            document.getElementById('dev-modal').style.display = 'none'; 
-            document.getElementById('overlay').style.display = 'none'; 
-        }
-        
-        function saveDevSettings() {
-            const owner = document.getElementById('dev-owner').value;
-            const repo = document.getElementById('dev-repo').value;
-            const branch = document.getElementById('dev-branch').value;
-            const token = document.getElementById('dev-token').value;
-            
-            // Save to database
-            db.collection('api').doc('github_settings').set({
-                gh_owner: owner,
-                gh_repo: repo,
-                gh_branch: branch,
-                gh_token: token
-            }).then(() => {
-                showToast("API Settings Saved to Database"); 
-                closeDevModal();
-            }).catch(e => showToast(e.message));
         }
 
     </script>
