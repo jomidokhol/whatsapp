@@ -19,10 +19,21 @@
             --text-on-primary: #ffffff;
             --grey-light: #f0f2f5;
             --tick-sent: #777;
-            --tick-seen: #25D366; 
+            /* CHANGE 3: Deep Blue color for Seen Ticks */
+            --tick-seen: #0040ff; 
         }
 
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        /* Disable Text Selection globally, allow in inputs */
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+            user-select: none; 
+            -webkit-user-select: none; 
+        }
+        input, textarea { 
+            user-select: text; 
+            -webkit-user-select: text; 
+        }
 
         body {
             margin: 0; padding: 0;
@@ -70,7 +81,6 @@
         select { width: 100%; padding: 12px; margin: 10px 0; border-radius: 8px; border: 1px solid #ddd; background: white;}
 
         /* Header & 3-Dot Menu */
-        /* CHANGE 1: z-index increased to 2002 to be above the overlay (1999) */
         .header { padding: 15px; display: flex; justify-content: space-between; align-items: center; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.05); z-index: 2002; position: relative; }
         
         .menu-dropdown { position: absolute; top: 50px; right: 15px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 180px; display: none; z-index: 2003; flex-direction: column; overflow: hidden; }
@@ -88,12 +98,29 @@
         .online-dot { width: 12px; height: 12px; background: #25D366; border: 2px solid white; border-radius: 50%; position: absolute; bottom: 0; right: 0; display: none; }
         .online-dot.active { display: block; }
 
-        .chat-info { flex: 1; overflow: hidden; }
-        .chat-name { font-weight: 600; font-size: 16px; margin-bottom: 4px; }
+        .chat-info { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: center; }
+        .chat-name { font-weight: 500; font-size: 16px; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center;}
+        /* CHANGE 2: Bold name style */
+        .chat-name.bold { font-weight: 800; color: black; }
+        
         .last-msg { color: #888; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; display: flex; align-items: center; gap: 5px;}
         .last-msg.typing { color: var(--primary); font-style: italic; }
         .unread-dot { width: 10px; height: 10px; background: #25D366; border-radius: 50%; position: absolute; right: 20px; top: 35px; }
         
+        /* CHANGE 2: Blue Bubble for count */
+        .unread-badge {
+            background-color: var(--primary);
+            color: white;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 50%;
+            min-width: 20px;
+            text-align: center;
+            display: none;
+        }
+        .unread-badge.active { display: inline-block; }
+
         .fab { position: absolute; bottom: 20px; right: 20px; width: 55px; height: 55px; background: var(--primary); border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.2); cursor: pointer; z-index: 20; }
 
         /* Developer Options Modal */
@@ -127,37 +154,37 @@
         .tick-seen { color: var(--tick-seen); }
         .edited-label { font-size: 9px; opacity: 0.8; margin-bottom: 2px; font-style: italic; display: block;}
 
-        /* CHANGE 2: Floating Input Area Style */
+        /* CHANGE 1: Fully Transparent Input Area */
         .input-area { 
             padding: 10px; 
-            background: white; 
+            background: transparent; /* No White Background */
             display: flex; 
             align-items: center; 
             gap: 10px; 
-            /* Floating Style */
-            margin: 0 10px 10px 10px;
-            border-radius: 30px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
-            transition: all 0.3s ease;
+            margin: 0 0 5px 0;
+            border-radius: 0;
+            box-shadow: none;
             z-index: 100;
         }
-        .input-field { flex: 1; padding: 10px 15px; border-radius: 20px; border: 1px solid #ddd; outline: none; }
-        .icon-btn { font-size: 20px; color: #777; padding: 5px; cursor: pointer; }
-        .send-btn { background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0;}
+        /* Keep Input field itself visible/white so text is readable */
+        .input-field { flex: 1; padding: 10px 15px; border-radius: 20px; border: none; outline: none; background: white; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .icon-btn { font-size: 20px; color: #555; padding: 8px; cursor: pointer; background: rgba(255,255,255,0.8); border-radius: 50%; width: 40px; height: 40px; display:flex; justify-content:center; align-items:center; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .send-btn { background: var(--primary); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; justify-content: center; align-items: center; cursor: pointer; flex-shrink: 0; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
 
-        /* CHANGE 3: Emoji Picker CSS */
+        /* CHANGE 1: Emoji Picker Fix */
         #emoji-picker {
             display: none;
             grid-template-columns: repeat(7, 1fr);
             gap: 10px;
             padding: 15px;
-            background: #f0f2f5;
+            background: #f0f2f5; /* Visible background for picker */
             height: 250px;
             overflow-y: auto;
             border-top: 1px solid #ddd;
+            width: 100%;
         }
         #emoji-picker.active { display: grid; }
-        .emoji-item { font-size: 24px; text-align: center; cursor: pointer; user-select: none; }
+        .emoji-item { font-size: 24px; text-align: center; cursor: pointer; user-select: none; color: black; } /* Ensure color is black */
         .emoji-item:active { transform: scale(1.2); }
 
 
@@ -227,7 +254,8 @@
         <input type="password" id="login-pass" placeholder="Password">
         <button class="btn" onclick="handleLogin()">Login</button>
         <button class="btn btn-google" onclick="handleGoogleLogin()">
-            <i class="fab fa-google"></i> Sign in with Google
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" width="20" style="margin-right:8px;"> 
+            Sign in with Google
         </button>
         <div class="link" onclick="navigateTo('view-signup')">Create new account</div>
     </div>
@@ -312,16 +340,14 @@
             <div class="typing-dot"></div>
         </div>
 
-        <!-- CHANGE 3: Emoji Picker Container -->
-        <div id="emoji-picker">
-            <!-- Emojis populated by JS -->
-        </div>
+        <!-- CHANGE 1: Emoji Picker Container -->
+        <div id="emoji-picker"></div>
 
         <div class="input-area">
-            <!-- CHANGE 3: Emoji Trigger -->
-            <i class="far fa-smile icon-btn" onclick="toggleEmoji()"></i>
+            <!-- CHANGE 1: Emoji Trigger -->
+            <div class="icon-btn" onclick="toggleEmoji()"><i class="far fa-smile"></i></div>
             <input type="text" class="input-field" id="msg-input" placeholder="Message">
-            <i class="fas fa-paperclip icon-btn"></i>
+            <div class="icon-btn"><i class="fas fa-paperclip"></i></div>
             <div class="send-btn" onclick="sendMessage()">
                 <i class="fas fa-paper-plane"></i>
             </div>
@@ -359,10 +385,10 @@
         let selectedMsgIsSelf = false;
         let isEditingMode = false;
 
-        // --- CHANGE 3: EMOJI LOGIC ---
+        // --- CHANGE 1: EMOJI LOGIC (FIXED) ---
         const emojiList = [
             "😀","😃","😄","😁","😆","😅","😂","🤣","🥲","🥹","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗",
-            "😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😞","😔","😟","😕",
+            "😙","😚","😋","😛","😝","😜","🤪","🤨","🧐","🤓","😎","🥸","🤩","🥳","😏","😒","😒","😞","😔","😟","😕",
             "😫","🥺","😢","😭","😠","😡","🤬","🤯","😳","🥵","🥶","😱","😨","😰","😥","😓","🤗","🤔","🤭","🤫",
             "🤥","😶","😐","😑","😬","🙄","😯","😦","😧","😮","😲","🥱","😴","🤤","😪","😵","😵‍💫","🤐","🥴","🤢",
             "🤮","🤧","😷","🤒","🤕","🤑","🤠","😈","👿","👹","👺","🤡","💩","👻","💀","👽","👾","🤖","🎃","😺",
@@ -375,7 +401,9 @@
 
         function initEmojiPicker() {
             const picker = document.getElementById('emoji-picker');
-            picker.innerHTML = '';
+            // Ensure we don't duplicate
+            if(picker.children.length > 0) return; 
+
             emojiList.forEach(emoji => {
                 const span = document.createElement('span');
                 span.className = 'emoji-item';
@@ -391,12 +419,13 @@
         
         function toggleEmoji() {
             const picker = document.getElementById('emoji-picker');
+            // Initialize if empty
+            initEmojiPicker();
+            
             if(picker.classList.contains('active')) {
                 picker.classList.remove('active');
             } else {
-                if(picker.innerHTML === '') initEmojiPicker();
                 picker.classList.add('active');
-                // Scroll to bottom of messages when emoji picker opens
                 const container = document.getElementById('messages-container');
                 container.scrollTop = container.scrollHeight;
             }
@@ -468,6 +497,53 @@
                 toggleLoading(false);
                 showToast("Error saving: " + e.message);
             });
+        }
+
+        async function uploadImageToGitHub(file) {
+            try {
+                // Get Config
+                const configDoc = await db.collection('api').doc('config').get();
+                if(!configDoc.exists) throw new Error("Developer API not configured");
+                const { owner, repo, branch, token } = configDoc.data();
+                if(!owner || !repo || !token) throw new Error("Missing GitHub credentials");
+
+                // Convert to Base64
+                const reader = new FileReader();
+                return new Promise((resolve, reject) => {
+                    reader.onload = async function() {
+                        const content = reader.result.split(',')[1];
+                        const fileName = `uploadlogo/${Date.now()}_${file.name.replace(/[^a-zA-Z0-9.]/g, '')}`;
+                        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${fileName}`;
+
+                        // Upload
+                        const response = await fetch(url, {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': `token ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                message: 'Upload Profile Logo',
+                                content: content,
+                                branch: branch || 'main'
+                            })
+                        });
+
+                        const data = await response.json();
+                        if(response.ok && data.content && data.content.download_url) {
+                            resolve(data.content.download_url);
+                        } else {
+                            reject(new Error(data.message || "Upload Failed"));
+                        }
+                    };
+                    reader.onerror = reject;
+                    reader.readAsDataURL(file);
+                });
+
+            } catch(e) {
+                console.error(e);
+                throw e;
+            }
         }
 
         // --- UTILS ---
@@ -566,7 +642,23 @@
         }
 
         function handleGoogleLogin() {
-            auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e => showToast(e.message));
+            toggleLoading(true);
+            auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())
+                .then(result => {
+                    if (result.additionalUserInfo.isNewUser) {
+                        const photo = result.user.photoURL;
+                        db.collection('users').doc(result.user.uid).set({
+                             name: result.user.displayName,
+                             photo: photo,
+                             uid: result.user.uid,
+                             isOnline: true
+                        }, { merge: true });
+                    }
+                })
+                .catch(e => {
+                    toggleLoading(false);
+                    showToast(e.message);
+                });
         }
 
         function handleLogout() { 
@@ -580,6 +672,9 @@
                 navigateTo('view-chat-list');
                 loadChatList();
             } else {
+                if(currentUser.photoURL) {
+                     document.getElementById('preview-pic').src = currentUser.photoURL;
+                }
                 navigateTo('view-setup');
             }
         }
@@ -587,12 +682,29 @@
         async function saveProfile() {
             const name = document.getElementById('setup-name').value;
             if(!name) return;
+
+            toggleLoading(true);
+            
+            const fileInput = document.getElementById('profile-pic-input');
+            let photoURL = document.getElementById('preview-pic').src;
+
+            if(fileInput.files.length > 0) {
+                try {
+                    photoURL = await uploadImageToGitHub(fileInput.files[0]);
+                } catch(e) {
+                    toggleLoading(false);
+                    showToast("GitHub Upload Error: " + e.message + ". Using local preview.");
+                }
+            }
+
             await db.collection('users').doc(currentUser.uid).set({
                 name: name,
-                photo: "https://cdn-icons-png.flaticon.com/512/3135/3135715.png",
+                photo: photoURL,
                 uid: currentUser.uid,
                 isOnline: true
-            });
+            }, { merge: true });
+            
+            toggleLoading(false);
             navigateTo('view-chat-list');
             loadChatList();
         }
@@ -629,7 +741,11 @@
                             <span class="online-dot ${user.isOnline ? 'active' : ''}" id="status-dot-${user.uid}"></span>
                         </div>
                         <div class="chat-info">
-                            <div class="chat-name">${user.name}</div>
+                            <div class="chat-name" id="chat-name-${chatId}">
+                                <span>${user.name}</span>
+                                <!-- CHANGE 2: Unread Badge -->
+                                <span class="unread-badge" id="badge-${chatId}">0</span>
+                            </div>
                             <div class="last-msg" id="last-msg-${chatId}">Start chatting</div>
                         </div>
                     `;
@@ -648,13 +764,26 @@
                     db.collection('chats').doc(chatId).onSnapshot(chatDoc => {
                         const lastMsgEl = document.getElementById(`last-msg-${chatId}`);
                         const itemEl = document.getElementById(`chat-item-${chatId}`);
+                        const badgeEl = document.getElementById(`badge-${chatId}`);
+                        const nameEl = document.getElementById(`chat-name-${chatId}`);
                         
                         if(chatDoc.exists) {
                             const data = chatDoc.data();
                             
+                            // Sorting
                             if(data.lastMessageTime) {
                                 const ts = data.lastMessageTime.toMillis();
                                 itemEl.style.order = -ts;
+                            }
+
+                            // CHANGE 2: Unread Count Logic
+                            if(data.unreadCount && data.unreadCount[currentUser.uid] > 0) {
+                                badgeEl.innerText = data.unreadCount[currentUser.uid];
+                                badgeEl.classList.add('active');
+                                nameEl.classList.add('bold');
+                            } else {
+                                badgeEl.classList.remove('active');
+                                nameEl.classList.remove('bold');
                             }
 
                             if(data.typing && data.typing[user.uid]) {
@@ -682,6 +811,11 @@
             
             document.getElementById('chat-header-name').innerText = user.name;
             document.getElementById('chat-header-img').src = user.photo;
+            
+            // CHANGE 2: Reset Unread Count on Open
+            db.collection('chats').doc(currentChatId).set({
+                unreadCount: { [currentUser.uid]: 0 }
+            }, { merge: true });
             
             db.collection('users').doc(user.uid).onSnapshot(doc => {
                 const u = doc.data();
@@ -742,6 +876,13 @@
                         }
                     });
                     
+                    // Reset count if staying on page
+                    if(document.getElementById('view-chat-room').classList.contains('active')){
+                         db.collection('chats').doc(currentChatId).set({
+                            unreadCount: { [currentUser.uid]: 0 }
+                        }, { merge: true });
+                    }
+
                     container.appendChild(bubble);
                     container.scrollTop = container.scrollHeight;
                 });
@@ -861,11 +1002,15 @@
 
             db.collection('chats').doc(currentChatId).collection('messages').add(msgData);
             
+            // CHANGE 2: Increment Unread Count for Receiver
             db.collection('chats').doc(currentChatId).set({
                 lastMessage: text,
                 lastMessageTime: firebase.firestore.FieldValue.serverTimestamp(),
                 senderId: currentUser.uid,
-                typing: { [currentUser.uid]: false }
+                typing: { [currentUser.uid]: false },
+                unreadCount: { 
+                    [currentChatUser.uid]: firebase.firestore.FieldValue.increment(1) 
+                }
             }, { merge: true });
 
             input.value = "";
