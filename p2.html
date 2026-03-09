@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>SkyChat · messenger clone</title>
+    <!-- Firebase SDK (modular) -->
+    <script type="module">
+        // Firebase will be initialized after config is inserted (see bottom)
+        // This file holds the entire app logic inside the same HTML
+    </script>
+    <!-- Font & icons (minimal) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* -------------------- RESET & GLOBAL -------------------- */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background: #0b141a;  /* dark base for dark mode */
+            color: #e4e6eb;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            transition: background 0.2s;
+        }
+
+        /* main app container – mobile sized */
+        #app {
+            width: 100%;
+            max-width: 420px;
+            height: 100vh;
+            max-height: 900px;
+            background: #1f2c33;   /* WhatsApp dark surface */
+            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.8);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-radius: 0;
+            position: relative;
+        }
+
+        /* screens (auth, users, chat) */
+        .screen {
+            display: none;
+            flex-direction: column;
+            height: 100%;
+            width: 100%;
+            background: #1f2c33;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        /* ----- status bar / header ----- */
+        .header {
+            background: #202c33;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid #2a3942;
+            color: white;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .header .avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #2d3f4b;
+        }
+
+        .header .info {
+            flex: 1;
+        }
+
+        .header .name {
+            font-size: 17px;
+            font-weight: 600;
+        }
+
+        .header .status {
+            font-size: 13px;
+            color: #8696a0;
+        }
+
+        .header button, .back-btn, .logout-btn {
+            background: none;
+            border: none;
+            color: #d9e0e5;
+            font-size: 22px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        .header button:hover { background: #2d3f4b; }
+
+        /* ----- user list (friends) ----- */
+        .search-box {
+            padding: 8px 16px;
+            background: #202c33;
+        }
+        .search-box input {
+            width: 100%;
+            background: #2a3942;
+            border: none;
+            border-radius: 24px;
+            padding: 12px 16px;
+            color: white;
+            font-size: 15px;
+        }
+        .users-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 8px 0;
+        }
+        .user-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            gap: 14px;
+            background: #1f2c33;
+            border-bottom: 1px solid #2a3942;
+            cursor: pointer;
+            transition: background 0.1s;
+        }
+        .user-item:hover { background: #2d3f4b; }
+        .user-item .avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: #2d3f4b;
+            object-fit: cover;
+        }
+        .user-item .details {
+            flex: 1;
+        }
+        .user-item .row1 {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+        }
+        .user-item .username {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        .user-item .timestamp {
+            font-size: 11px;
+            color: #8696a0;
+        }
+        .user-item .last-msg {
+            font-size: 13px;
+            color: #8696a0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 200px;
+        }
+        .online-badge {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            background: #25d366;
+            border-radius: 50%;
+            margin-left: 6px;
+        }
+
+        /* ----- chat messages area ----- */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            background: #0b141a;
+        }
+        .message {
+            display: flex;
+            max-width: 85%;
+            margin-bottom: 4px;
+        }
+        .message.sent {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+        .bubble {
+            padding: 10px 14px;
+            border-radius: 24px;
+            background: #202c33;
+            color: white;
+            font-size: 15px;
+            line-height: 1.4;
+            word-break: break-word;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            position: relative;
+        }
+        .message.sent .bubble {
+            background: #005c4b;
+            border-bottom-right-radius: 6px;
+        }
+        .message.received .bubble {
+            background: #202c33;
+            border-bottom-left-radius: 6px;
+        }
+        .timestamp-msg {
+            font-size: 10px;
+            color: #8696a0;
+            margin-top: 2px;
+            text-align: right;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            justify-content: flex-end;
+        }
+        .status-icon {
+            font-size: 12px;
+            color: #53bdeb;
+        }
+        .status-icon.seen { color: #53bdeb; }
+        .message-image {
+            max-width: 200px;
+            max-height: 200px;
+            border-radius: 12px;
+            margin: 4px 0;
+            cursor: pointer;
+        }
+
+        /* bottom input */
+        .chat-input-area {
+            background: #202c33;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-top: 1px solid #2a3942;
+        }
+        .chat-input-area input {
+            flex: 1;
+            background: #2a3942;
+            border: none;
+            border-radius: 24px;
+            padding: 12px 16px;
+            color: white;
+            font-size: 15px;
+        }
+        .chat-input-area button {
+            background: none;
+            border: none;
+            color: #8696a0;
+            font-size: 24px;
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .chat-input-area button:hover { background: #2d3f4b; color: #d9e0e5; }
+
+        /* auth forms */
+        .auth-container {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            justify-content: center;
+            height: 100%;
+        }
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .auth-form h2 {
+            font-weight: 400;
+            color: #d9e0e5;
+            margin-bottom: 8px;
+        }
+        .auth-form input {
+            background: #2a3942;
+            border: none;
+            border-radius: 10px;
+            padding: 16px;
+            color: white;
+            font-size: 16px;
+        }
+        .auth-form button {
+            background: #00a884;
+            border: none;
+            border-radius: 30px;
+            padding: 16px;
+            color: white;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .toggle-link {
+            color: #00a884;
+            text-align: center;
+            cursor: pointer;
+            margin-top: 8px;
+        }
+        .profile-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .profile-img {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #2d3f4b;
+        }
+
+        /* utility */
+        .hidden { display: none; }
+        .typing-indicator {
+            font-size: 12px;
+            color: #8696a0;
+            padding: 4px 12px;
+        }
+    </style>
+</head>
+<body>
+<div id="app">
+
+    <!-- ********** AUTH SCREEN ********** -->
+    <div id="auth-screen" class="screen active">
+        <div class="auth-container">
+            <div style="text-align: center; margin-bottom: 20px;"><i class="fas fa-comments" style="font-size: 48px; color: #00a884;"></i></div>
+            <div class="auth-form" id="login-form">
+                <h2>Log in to SkyChat</h2>
+                <input type="email" id="login-email" placeholder="Email" value="test@user.com">
+                <input type="password" id="login-password" placeholder="Password" value="123456">
+                <button id="login-btn">Log in</button>
+                <div class="toggle-link" id="show-register">Create new account</div>
+            </div>
+            <div class="auth-form hidden" id="register-form">
+                <h2>Register</h2>
+                <input type="text" id="reg-name" placeholder="Display name">
+                <input type="email" id="reg-email" placeholder="Email">
+                <input type="password" id="reg-password" placeholder="Password (min 6 chars)">
+                <button id="register-btn">Register</button>
+                <div class="toggle-link" id="show-login">Back to login</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ********** USER LIST SCREEN (friends) ********** -->
+    <div id="users-screen" class="screen">
+        <div class="header">
+            <img id="my-avatar-header" class="avatar" src="https://via.placeholder.com/40" alt="avatar">
+            <div class="info"><span class="name" id="my-name-header">Loading...</span></div>
+            <button id="logout-btn"><i class="fas fa-sign-out-alt"></i></button>
+        </div>
+        <div class="search-box"><input placeholder="Search users..." id="search-users"></div>
+        <div class="users-list" id="users-list-container"></div>
+    </div>
+
+    <!-- ********** CHAT SCREEN ********** -->
+    <div id="chat-screen" class="screen">
+        <div class="header">
+            <button class="back-btn" id="back-to-users"><i class="fas fa-arrow-left"></i></button>
+            <img id="chat-avatar" class="avatar" src="https://via.placeholder.com/40">
+            <div class="info">
+                <div class="name" id="chat-username">User</div>
+                <div class="status" id="chat-status">offline</div>
+            </div>
+            <button id="chat-profile-btn"><i class="fas fa-ellipsis-v"></i></button>
+        </div>
+        <div class="chat-messages" id="chat-messages-container"></div>
+        <div class="chat-input-area">
+            <button id="emoji-btn"><i class="far fa-smile"></i></button>
+            <input id="message-input" placeholder="Type a message" type="text">
+            <button id="attach-img-btn"><i class="fas fa-camera"></i></button>
+            <button id="send-btn"><i class="fab fa-telegram-plane" style="color:#00a884;"></i></button>
+        </div>
+        <!-- hidden file input -->
+        <input type="file" id="image-upload" accept="image/*" style="display: none;">
+    </div>
+</div>
+
+<!-- ******** FIREBASE AND APP LOGIC (MODULE) ******** -->
+<script type="module">
+    // -------------------- FIREBASE CONFIG (PLACEHOLDER) --------------------
+    // ⚡ REPLACE WITH YOUR FIREBASE PROJECT CONFIGURATION ⚡
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_AUTH_DOMAIN",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_STORAGE_BUCKET",
+        messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+
+    // Import Firebase modules (CDM)
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import { 
+        getAuth, 
+        createUserWithEmailAndPassword, 
+        signInWithEmailAndPassword, 
+        signOut, 
+        onAuthStateChanged,
+        updateProfile 
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import { 
+        getFirestore, 
+        collection, 
+        doc, 
+        setDoc, 
+        addDoc, 
+        updateDoc, 
+        onSnapshot, 
+        query, 
+        where, 
+        orderBy, 
+        getDocs,
+        getDoc,
+        serverTimestamp, 
+        Timestamp 
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+    import { 
+        getStorage, 
+        ref, 
+        uploadBytes, 
+        getDownloadURL 
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js';
+
+    // Initialize Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const storage = getStorage(app);
+
+    // -------------------- APP STATE --------------------
+    let currentUser = null;
+    let currentFriendId = null;   // uid of person we are chatting with
+    let unsubscribeChat = null;
+    let unsubscribeUsers = null;
+    let typingTimeout = null;
+
+    // DOM elements
+    const authScreen = document.getElementById('auth-screen');
+    const usersScreen = document.getElementById('users-screen');
+    const chatScreen = document.getElementById('chat-screen');
+    const loginForm = document.getElementById('login-form');
+    const registerForm = document.getElementById('register-form');
+    const showRegister = document.getElementById('show-register');
+    const showLogin = document.getElementById('show-login');
+    const loginBtn = document.getElementById('login-btn');
+    const registerBtn = document.getElementById('register-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const myNameHeader = document.getElementById('my-name-header');
+    const myAvatarHeader = document.getElementById('my-avatar-header');
+    const usersContainer = document.getElementById('users-list-container');
+    const chatMessagesContainer = document.getElementById('chat-messages-container');
+    const chatUsername = document.getElementById('chat-username');
+    const chatAvatar = document.getElementById('chat-avatar');
+    const chatStatus = document.getElementById('chat-status');
+    const backToUsers = document.getElementById('back-to-users');
+    const sendBtn = document.getElementById('send-btn');
+    const messageInput = document.getElementById('message-input');
+    const attachImg = document.getElementById('attach-img-btn');
+    const imageUpload = document.getElementById('image-upload');
+    const emojiBtn = document.getElementById('emoji-btn');
+    const searchInput = document.getElementById('search-users');
+
+    // -------------------- AUTH UI --------------------
+    showRegister.addEventListener('click', () => {
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+    });
+    showLogin.addEventListener('click', () => {
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+    });
+
+    // Register
+    registerBtn.addEventListener('click', async () => {
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const pass = document.getElementById('reg-password').value;
+        if (!name || !email || pass.length < 6) return alert('Fill all fields, password min 6');
+        try {
+            const cred = await createUserWithEmailAndPassword(auth, email, pass);
+            await updateProfile(cred.user, { displayName: name, photoURL: 'https://via.placeholder.com/100' });
+            // create user doc
+            await setDoc(doc(db, 'users', cred.user.uid), {
+                uid: cred.user.uid,
+                name: name,
+                email: email,
+                photoURL: 'https://via.placeholder.com/100',
+                status: 'Hey there!',
+                online: true,
+                lastSeen: serverTimestamp()
+            });
+        } catch (e) { alert(e.message); }
+    });
+
+    // Login
+    loginBtn.addEventListener('click', async () => {
+        const email = document.getElementById('login-email').value;
+        const pass = document.getElementById('login-password').value;
+        try {
+            await signInWithEmailAndPassword(auth, email, pass);
+        } catch (e) { alert(e.message); }
+    });
+
+    // Logout
+    logoutBtn.addEventListener('click', async () => {
+        await signOut(auth);
+    });
+
+    // Auth state observer
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            currentUser = user;
+            // update online status
+            const userRef = doc(db, 'users', user.uid);
+            await setDoc(userRef, { online: true, lastSeen: serverTimestamp() }, { merge: true });
+            // load user list
+            showScreen(usersScreen);
+            loadUsersList();
+            // set my profile header
+            myNameHeader.innerText = user.displayName || 'User';
+            myAvatarHeader.src = user.photoURL || 'https://via.placeholder.com/40';
+        } else {
+            // clean up listeners
+            if (unsubscribeUsers) unsubscribeUsers();
+            if (unsubscribeChat) unsubscribeChat();
+            currentUser = null;
+            showScreen(authScreen);
+        }
+    });
+
+    // -------------------- SCREEN HELPER --------------------
+    function showScreen(screen) {
+        [authScreen, usersScreen, chatScreen].forEach(s => s.classList.remove('active'));
+        screen.classList.add('active');
+    }
+
+    // -------------------- USERS LIST (FRIENDS) --------------------
+    function loadUsersList() {
+        if (unsubscribeUsers) unsubscribeUsers();
+        const usersQuery = query(collection(db, 'users'), where('uid', '!=', currentUser.uid));
+        unsubscribeUsers = onSnapshot(usersQuery, (snapshot) => {
+            const users = [];
+            snapshot.forEach(doc => users.push({ id: doc.id, ...doc.data() }));
+            renderUsersList(users);
+        });
+    }
+
+    async function renderUsersList(users) {
+        // get last message preview for each user
+        const lastMessages = {};
+        for (let friend of users) {
+            const chatId = getChatId(currentUser.uid, friend.uid);
+            const msgQuery = query(collection(db, 'messages'), where('chatId', '==', chatId), orderBy('timestamp', 'desc'), where('timestamp', '!=', null));
+            const snap = await getDocs(msgQuery);
+            if (!snap.empty) {
+                const last = snap.docs[0].data();
+                lastMessages[friend.uid] = {
+                    text: last.imageUrl ? '📷 Image' : (last.text || ''),
+                    timestamp: last.timestamp?.toDate?.() || new Date(),
+                    seen: last.seenBy?.includes(currentUser.uid)
+                };
+            }
+        }
+        let html = '';
+        users.forEach(u => {
+            const last = lastMessages[u.uid] || { text: 'No messages', timestamp: new Date(0) };
+            const timeStr = last.timestamp.toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+            html += `<div class="user-item" data-uid="${u.uid}">
+                <img class="avatar" src="${u.photoURL || 'https://via.placeholder.com/50'}" alt="">
+                <div class="details">
+                    <div class="row1">
+                        <span class="username">${u.name}</span>
+                        <span class="timestamp">${timeStr}</span>
+                    </div>
+                    <div class="last-msg">${last.text} ${u.online ? '<span class="online-badge"></span>' : ''}</div>
+                </div>
+            </div>`;
+        });
+        usersContainer.innerHTML = html;
+        document.querySelectorAll('.user-item').forEach(el => {
+            el.addEventListener('click', () => openChat(el.dataset.uid));
+        });
+    }
+
+    // -------------------- CHAT FUNCTIONS --------------------
+    function getChatId(uid1, uid2) {
+        return uid1 < uid2 ? uid1+'_'+uid2 : uid2+'_'+uid1;
+    }
+
+    async function openChat(friendUid) {
+        if (unsubscribeChat) unsubscribeChat();
+        currentFriendId = friendUid;
+        // fetch friend data
+        const friendSnap = await getDoc(doc(db, 'users', friendUid));
+        const friend = friendSnap.data();
+        chatUsername.innerText = friend.name;
+        chatAvatar.src = friend.photoURL || 'https://via.placeholder.com/40';
+        chatStatus.innerText = friend.online ? 'online' : 'offline';
+
+        showScreen(chatScreen);
+        loadMessages(friendUid);
+    }
+
+    function loadMessages(friendUid) {
+        const chatId = getChatId(currentUser.uid, friendUid);
+        const q = query(collection(db, 'messages'), where('chatId', '==', chatId), orderBy('timestamp', 'asc'));
+        unsubscribeChat = onSnapshot(q, (snap) => {
+            const msgs = [];
+            snap.forEach(d => msgs.push({ id: d.id, ...d.data() }));
+            renderMessages(msgs);
+            // update delivered/seen? simple: mark as seen if window open and messages from friend
+            msgs.forEach(async (msg) => {
+                if (msg.senderId === friendUid && !(msg.seenBy?.includes(currentUser.uid))) {
+                    await updateDoc(doc(db, 'messages', msg.id), {
+                        seenBy: [...(msg.seenBy || []), currentUser.uid]
+                    });
+                }
+            });
+        });
+    }
+
+    function renderMessages(msgs) {
+        let html = '';
+        msgs.forEach(m => {
+            const isMe = m.senderId === currentUser.uid;
+            const time = m.timestamp?.toDate?.() ? m.timestamp.toDate().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }) : '';
+            let statusIcon = '';
+            if (isMe) {
+                if (m.seenBy?.length > 1) statusIcon = '<i class="fas fa-check-double seen status-icon" style="color:#53bdeb;"></i>';
+                else if (m.seenBy?.length === 1) statusIcon = '<i class="fas fa-check-double status-icon"></i>';
+                else statusIcon = '<i class="fas fa-check status-icon"></i>';
+            }
+            html += `<div class="message ${isMe ? 'sent' : 'received'}">
+                <div class="bubble">
+                    ${m.imageUrl ? `<img src="${m.imageUrl}" class="message-image" onclick="window.open(this.src)">` : ''}
+                    ${m.text || ''}
+                    <div class="timestamp-msg">
+                        ${time} ${statusIcon}
+                    </div>
+                </div>
+            </div>`;
+        });
+        chatMessagesContainer.innerHTML = html;
+        chatMessagesContainer.scrollTop = chatMessagesContainer.scrollHeight;
+    }
+
+    // Send text
+    sendBtn.addEventListener('click', sendTextMessage);
+    messageInput.addEventListener('keypress', (e) => { if(e.key==='Enter') sendTextMessage(); });
+
+    async function sendTextMessage() {
+        const text = messageInput.value.trim();
+        if (!text || !currentFriendId) return;
+        const chatId = getChatId(currentUser.uid, currentFriendId);
+        await addDoc(collection(db, 'messages'), {
+            chatId,
+            senderId: currentUser.uid,
+            receiverId: currentFriendId,
+            text: text,
+            timestamp: serverTimestamp(),
+            seenBy: [currentUser.uid],
+            imageUrl: null
+        });
+        messageInput.value = '';
+    }
+
+    // Image upload
+    attachImg.addEventListener('click', () => imageUpload.click());
+    imageUpload.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file || !currentFriendId) return;
+        const storageRef = ref(storage, `chat_images/${Date.now()}_${file.name}`);
+        await uploadBytes(storageRef, file);
+        const url = await getDownloadURL(storageRef);
+        const chatId = getChatId(currentUser.uid, currentFriendId);
+        await addDoc(collection(db, 'messages'), {
+            chatId,
+            senderId: currentUser.uid,
+            receiverId: currentFriendId,
+            text: null,
+            timestamp: serverTimestamp(),
+            seenBy: [currentUser.uid],
+            imageUrl: url
+        });
+        imageUpload.value = '';
+    });
+
+    // Back button
+    backToUsers.addEventListener('click', () => {
+        if (unsubscribeChat) unsubscribeChat();
+        showScreen(usersScreen);
+    });
+
+    // emoji (simple alert for now)
+    emojiBtn.addEventListener('click', () => messageInput.value += '😊');
+
+    // typing indicator placeholder - not fully implemented due to complexity but kept minimal
+    // message status (✓✓) works via seenBy
+
+    // extra: update online status on window close
+    window.addEventListener('beforeunload', () => {
+        if (currentUser) {
+            setDoc(doc(db, 'users', currentUser.uid), { online: false, lastSeen: serverTimestamp() }, { merge: true });
+        }
+    });
+
+    console.log('App loaded. Please replace firebaseConfig with your project details.');
+</script>
+<!-- brief instructions -->
+<div style="display:none;">Replace firebaseConfig object with your own Firebase project credentials. Enable Auth (email/password), Firestore, Storage.</div>
+</body>
+</html>
